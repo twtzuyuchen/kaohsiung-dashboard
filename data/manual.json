@@ -1,0 +1,233 @@
+{
+  "updated": "115-12-19",
+  "gun": {
+    "updated": "115-09-23",
+    "source_name": "高雄市長施政報告、警察局業務報告（高雄市議會公開文件）",
+    "source_url": "https://cissearch.kcc.gov.tw/System/BusinessReport/Default.aspx",
+    "frequency": "每半年一次（人工更新）",
+    "period_latest": "115-07",
+    "note": "警政署統計查詢網沒有槍擊案件分類，改用市議會公開的報告；六都數字為高雄市政府彙整。",
+    "待核對": false,
+    "latest": "115-07",
+    "six": {
+      "新北市": 4,
+      "臺北市": 4,
+      "桃園市": 1,
+      "臺中市": 3,
+      "臺南市": 1,
+      "高雄市": 0
+    },
+    "same": {
+      "109": 8,
+      "110": 6,
+      "111": 1,
+      "112": 0,
+      "113": 2,
+      "114": 0,
+      "115": 0
+    },
+    "full": {
+      "109": 13,
+      "110": 8,
+      "111": 5,
+      "112": 4,
+      "113": 4,
+      "114": 3
+    },
+    "src1": {
+      "title": "高雄市長施政報告（第4屆第8次定期大會，115年8月31日）第36頁",
+      "url": "https://cissearch.kcc.gov.tw/Upload/Attachment/BusinessReport/1730/08849b09-a334-4883-81dc-89b03f1ca58b.pdf"
+    },
+    "src2": {
+      "title": "高雄市政府警察局業務報告（同會期，115年9月23日）第9頁",
+      "url": "https://cissearch.kcc.gov.tw/Upload/Attachment/BusinessReport/1760/ca156ba0-a766-403a-976f-9fe2a3924de0.pdf"
+    }
+  },
+  "rail": {
+    "updated": "115-07-31",
+    "source_name": "高雄市政府捷運工程局、高雄市議會業務報告",
+    "source_url": "https://mtbu.kcg.gov.tw/",
+    "frequency": "每月／每會期（人工更新）",
+    "period_latest": "115-07",
+    "note": "初始值來自捷運局議會報告與公開報導（截至 115 年 7 月）；115 年底進度尚待依捷運工程局最新月報原文逐項核對。",
+    "待核對": true,
+    "stages": [
+      "路網規劃",
+      "可行性研究",
+      "綜合規劃",
+      "設計發包",
+      "施工",
+      "通車"
+    ],
+    "lines": [
+      {
+        "id": "lrt",
+        "name": "環狀輕軌",
+        "color": "#558b2f",
+        "stage_index": 5,
+        "stage_label": "通車",
+        "status": "operating",
+        "length_km": 22.1,
+        "stations": 38,
+        "planned_pct": 100.0,
+        "actual_pct": 100.0,
+        "diff_pct": null,
+        "expected_open": "113-01-01 已全線通車",
+        "original_open": null,
+        "open_display": "113 年 1 月 1 日已全線通車",
+        "summary": "全長 22.1 公里、38 站，全國首條環狀輕軌；累計運量至 115-06-30 為 6,178 萬人次，114 年總運量 1,334 萬人次。",
+        "updated": "115-07-31",
+        "source_name": "高雄市政府捷運工程局",
+        "source_url": "https://mtbu.kcg.gov.tw/",
+        "待核對": false
+      },
+      {
+        "id": "rk",
+        "name": "岡山路竹延伸線（二階）",
+        "color": "#c62828",
+        "stage_index": 4,
+        "stage_label": "施工",
+        "status": "constructing",
+        "length_km": 11.6,
+        "stations": 7,
+        "planned_pct": 25.59,
+        "actual_pct": 28.53,
+        "diff_pct": 2.94,
+        "expected_open": "2029（2A：RK2–RK6）／2031（2B：RK7–RK8）",
+        "original_open": "2027／2029",
+        "open_display": "預計 2029 年（2A：RK2–RK6）／2031 年（2B：RK7–RK8）（原 2027／2029 年，因缺工缺料及物價調整修正）",
+        "summary": "RK2–RK8 全長約 11.6 公里，串聯岡山、本洲產業園區、高雄科學園區與路竹湖內地區。",
+        "updated": "115-07-31",
+        "source_name": "高雄市政府捷運工程局（待核對 115 年底最新月報）",
+        "source_url": "https://mtbu.kcg.gov.tw/",
+        "待核對": true
+      },
+      {
+        "id": "yellow",
+        "name": "黃線（都會線）",
+        "color": "#d49b00",
+        "stage_index": 4,
+        "stage_label": "施工",
+        "status": "constructing",
+        "length_km": 22.91,
+        "stations": 23,
+        "planned_pct": 11.07,
+        "actual_pct": 12.71,
+        "diff_pct": 1.64,
+        "expected_open": "2032 局部、2034 全線",
+        "original_open": "2028",
+        "open_display": "預計 2032 年局部、2034 年全線（原 2028 年，因缺工缺料及物價調整修正）",
+        "summary": "全長 22.91 公里、23 站，採 Y 字型路網連接亞洲新灣區、都會核心、澄清湖與鳳山五甲。",
+        "updated": "115-07-31",
+        "source_name": "高雄市政府捷運工程局（待核對 115 年底最新月報）",
+        "source_url": "https://mtbu.kcg.gov.tw/",
+        "待核對": true
+      },
+      {
+        "id": "rl",
+        "name": "小港林園線",
+        "color": "#ad1457",
+        "stage_index": 4,
+        "stage_label": "施工",
+        "status": "constructing",
+        "length_km": 11.59,
+        "stations": 7,
+        "planned_pct": 13.53,
+        "actual_pct": 15.43,
+        "diff_pct": 1.9,
+        "expected_open": "2034",
+        "original_open": "2030（民國 119 年）",
+        "open_display": "預計 2034 年（原 2030 年／民國 119 年，因缺工缺料及物價調整修正）",
+        "summary": "全長約 11.59 公里、7 站，自紅線 R3 小港站延伸至林園產業園區，採一車到底營運。",
+        "updated": "115-07-31",
+        "source_name": "高雄市政府捷運工程局（待核對 115 年底最新月報）",
+        "source_url": "https://mtbu.kcg.gov.tw/",
+        "待核對": true
+      },
+      {
+        "id": "purple",
+        "name": "紫線（高鐵右昌學園線）",
+        "color": "#6a1b9a",
+        "stage_index": 1,
+        "stage_label": "可行性研究（交通部審議中）",
+        "status": "planning",
+        "length_km": 25.35,
+        "stations": 23,
+        "planned_pct": null,
+        "actual_pct": null,
+        "diff_pct": null,
+        "expected_open": "未定",
+        "original_open": null,
+        "open_display": "預計通車年未定（目前於交通部審議可行性研究階段）",
+        "summary": "第一期銜接黃線 Y9，經高鐵左營站、高雄大學、青埔站、高科大、義大醫院至樹德科大，約 25.35 公里、23 站（7 地下、16 高架），跨三民、左營、楠梓、橋頭、燕巢 5 區；第二期向南延伸至 P28 佛光山站（全線約 36 公里、6 區）。",
+        "updated": "115-11-30",
+        "source_name": "高雄市政府捷運工程局",
+        "source_url": "https://mtbu.kcg.gov.tw/",
+        "待核對": true
+      }
+    ],
+    "purple_timeline": [
+      {
+        "date": "111-05",
+        "title": "啟動可行性研究",
+        "detail": "市府辦理北高雄高鐵右昌學園線（紫線）可行性研究，串聯半導體 S 廊帶與北高雄多所大學。",
+        "status": "done"
+      },
+      {
+        "date": "113-07",
+        "title": "首次提報交通部審議",
+        "detail": "完成第一期路線方案（約 25.35 公里、23 站，跨三民、左營、楠梓、橋頭、燕巢 5 區）並送交交通部審查。",
+        "status": "done"
+      },
+      {
+        "date": "114-10",
+        "title": "依審查意見修正運量與財務評估",
+        "detail": "配合交通部初審意見，補充楠梓科技產業園區、橋頭科學園區與沿線大學通勤需求分析。",
+        "status": "done"
+      },
+      {
+        "date": "115-11",
+        "title": "召開研議會議並再次提送交通部",
+        "detail": "115 年 11 月召開研議會議，市府再次提送可行性研究報告至交通部審議中（目前卡關節點：待交通部審查通過並報行政院核定）。",
+        "status": "current"
+      },
+      {
+        "date": "未定",
+        "title": "綜合規劃與環境影響評估",
+        "detail": "待可行性研究核定後啟動綜合規劃、環評及第二期延伸至 P28 佛光山站（全線約 36 公里、6 區）評估。",
+        "status": "upcoming"
+      }
+    ],
+    "purple_highlights": [
+      {
+        "tag": "半導體 S 廊帶",
+        "desc": "串聯楠梓科技產業園區、台積電高雄廠區周邊與橋頭科學園區通勤需求"
+      },
+      {
+        "tag": "沿線大學聚落",
+        "desc": "行經高雄大學、高雄科技大學（第一／楠梓／燕巢）、樹德科技大學及義大醫院"
+      },
+      {
+        "tag": "高鐵左營三鐵共構",
+        "desc": "銜接高鐵左營站、台鐵新左營站與捷運紅線，強化北高雄轉運樞紐"
+      },
+      {
+        "tag": "青埔站轉乘紅線",
+        "desc": "於紅線 R22 青埔站與黃線 Y9 站轉乘，補齊北高雄東西向與學園路網"
+      }
+    ],
+    "ridership": {
+      "updated": "115-07-31",
+      "source_name": "高雄捷運公司、高雄市政府捷運工程局",
+      "source_url": "https://www.krtc.com.tw/Information/statistics",
+      "frequency": "每月",
+      "period_latest": "115-06",
+      "note": "環狀輕軌累計運量至 115-06-30 為 6,178 萬人次、114 年總運量 1,334 萬人次；紅線／橘線逐月明細待串接高捷月報 PDF 解析。",
+      "待核對": true,
+      "lrt_cumulative_10k": 6178,
+      "lrt_cumulative_as_of": "115-06-30",
+      "lrt_year_114_10k": 1334,
+      "monthly": {}
+    }
+  }
+}

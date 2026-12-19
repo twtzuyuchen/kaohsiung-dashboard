@@ -1,0 +1,138 @@
+name: Monthly Official Data Update & Deploy
+
+on:
+  schedule:
+    # 每月 5 日與 20 日 台北時間凌晨 3:00（UTC 19:00 前一日）
+    - cron: "0 19 4,19 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "monthly-update-and-pages"
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch traffic data
+        run: python scripts/fetch_traffic.py
+
+      - name: Fetch crime data
+        run: python scripts/fetch_crime.py
+
+      - name: Fetch labor data
+        run: python scripts/fetch_labor.py
+
+      - name: Fetch housing data
+        run: python scripts/fetch_housing.py
+
+      - name: Fetch economy data
+        run: python scripts/fetch_economy.py
+
+      - name: Fetch population & environment data
+        env:
+          MOENV_API_KEY: ${{ secrets.MOENV_API_KEY }}
+        run: python scripts/fetch_population_env.py
+
+      - name: Validate fetched data
+        id: validate
+        continue-on-error: true
+        run: python scripts/validate.py
+
+      - name: Build auto.json and meta.json (preserving old values on failure)
+        run: python scripts/build.py
+
+      - name: Commit and push updated data if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/auto.json data/meta.json
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "chore(data): monthly official data update ($(date -u +'%Y-%m-%d'))"
+            git push
+          fi
+
+      - name: Open GitHub Issue on validation anomaly
+        if: steps.validate.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const reportPath = 'data/.staging/validation_report.json';
+            let body = '資料異常檢查（`scripts/validate.py`）未通過，異常領域已拒絕寫入並保留舊值。\n\n';
+            if (fs.existsSync(reportPath)) {
+              const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+              body += `檢查時間：${report.checked_at}\n\n`;
+              body += '| 來源領域 | 指標 | 縣市 | 月份 | 數值 | 前12月中位數 | 異常說明 |\n';
+              body += '|---|---|---|---|---:|---:|---|\n';
+              for (const a of (report.anomalies || [])) {
+                body += `| ${a.domain} | ${a.metric} | ${a.city} | ${a.month} | ${a.value ?? '—'} | ${a.median_12m ?? '—'} | ${a.reason} |\n`;
+              }
+            } else {
+              body += '找不到 validation_report.json，請檢視 Action 執行日誌。';
+            }
+            body += `\n\nWorkflow Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[資料異常] 每月自動更新驗證未通過 (${new Date().toISOString().slice(0, 10)})`,
+              body,
+              labels: ['data-anomaly']
+            });
+
+      - name: Fail job if validation failed (triggers email notification)
+        if: steps.validate.outcome == 'failure'
+        run: |
+          echo "Validation failed; GitHub Issue has been opened."
+          exit 1
+
+  deploy-pages:
+    needs: update-data
+    if: always() && (needs.update-data.result == 'success')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+
+      - name: Assemble Pages artifact (excluding legacy/ and scripts/)
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r assets _site/
+          mkdir -p _site/data
+          cp data/auto.json data/manual.json data/meta.json _site/data/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

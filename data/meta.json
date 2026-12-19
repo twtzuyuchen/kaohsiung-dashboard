@@ -1,0 +1,102 @@
+{
+  "updated_roc": "115年12月19日",
+  "built_at": "2026-12-19T12:20:21+08:00",
+  "validation_passed": true,
+  "anomalies_count": 0,
+  "sources": {
+    "traffic": {
+      "30日內死亡人數": {
+        "source_name": "交通部道安總動員",
+        "source_url": "https://roadsafety.tw/Dashboard/Custom?type=30日死亡人數",
+        "frequency": "每月更新",
+        "period_latest": "115-09",
+        "fetched_at": "2026-12-19T12:20:06+08:00",
+        "note": "統計口徑為事故後 30 日內死亡人數；112 年後為初估值，與 A1 類（24 小時內）不可混用。",
+        "status": "ok",
+        "update_mode": "半自動"
+      },
+      "A1死亡人數（24小時內）": {
+        "source_name": "內政部警政署統計查詢網",
+        "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
+        "frequency": "每月更新",
+        "period_latest": "115-10",
+        "fetched_at": "2026-12-19T12:20:06+08:00",
+        "note": "A1 類為事故當場或 24 小時內死亡人數，數字較 30 日內死亡少，兩者不可混用。",
+        "status": "ok",
+        "update_mode": "自動"
+      }
+    },
+    "crime": {
+      "source_name": "內政部警政署統計查詢網",
+      "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
+      "frequency": "每月更新",
+      "period_latest": "115-10",
+      "fetched_at": "2026-12-19T12:20:07+08:00",
+      "note": "113 年 9 月起警方計算方式改變（部分案類改為 1 被害人 1 發生數），前後不宜直接比較；重大刑案＝暴力犯罪＋重大竊盜；酒駕死亡為 30 日內死亡。",
+      "status": "ok",
+      "update_mode": "自動"
+    },
+    "labor": {
+      "source_name": "勞動部職業安全衛生署「重大職災死亡統計訊息」",
+      "source_url": "https://www.osha.gov.tw/48110/48417/198096/198099/lpsimplelist",
+      "frequency": "每季更新",
+      "period_latest": "115-09",
+      "fetched_at": "2026-12-19T12:20:07+08:00",
+      "note": "當年 1 月起累計值，尚待認定案件未列入。",
+      "status": "ok",
+      "update_mode": "半自動"
+    },
+    "housing": {
+      "source_name": "內政部不動產資訊平台",
+      "source_url": "https://pip.moi.gov.tw/Publicize/Info/B5010?mode=7",
+      "frequency": "每月更新",
+      "period_latest": "115-11-30",
+      "fetched_at": "2026-12-19T12:20:07+08:00",
+      "note": "達成數＝既有＋新完工＋興建中（已完工＋興建中），含中央與地方興辦；以月底為截止日。",
+      "status": "ok",
+      "update_mode": "自動"
+    },
+    "economy": {
+      "source_name": "主計總處／勞動部／財政部／經濟部／國科會／港務公司／民航局／觀光署",
+      "source_url": "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?k=defjsp",
+      "frequency": "每月／每年（依指標）",
+      "period_latest": null,
+      "fetched_at": "2026-12-19T12:20:09+08:00",
+      "note": "共 12 項經濟指標；尚未取得自動結構化資料之指標一律維持 null 並於頁面標示「尚未取得」。",
+      "status": "pending",
+      "update_mode": "自動／半自動"
+    },
+    "population_env": {
+      "source_name": "內政部戶政司／環境部空氣品質監測網",
+      "source_url": "https://www.ris.gov.tw/app/portal/346",
+      "frequency": "每月更新",
+      "period_latest": null,
+      "fetched_at": "2026-12-19T12:20:11+08:00",
+      "note": "人口與環境指標；尚未取得之項目維持 null，不以估計值替代。",
+      "status": "partial",
+      "update_mode": "自動／半自動"
+    },
+    "gun": {
+      "source_name": "高雄市長施政報告、警察局業務報告（高雄市議會公開文件）",
+      "source_url": "https://cissearch.kcc.gov.tw/System/BusinessReport/Default.aspx",
+      "frequency": "每半年一次（人工更新）",
+      "period_latest": "115-07",
+      "fetched_at": "115-09-23",
+      "note": "警政署統計查詢網沒有槍擊案件分類，改用市議會公開的報告；六都數字為高雄市政府彙整。",
+      "status": "manual",
+      "update_mode": "人工",
+      "待核對": false
+    },
+    "rail": {
+      "source_name": "高雄市政府捷運工程局、高雄市議會業務報告",
+      "source_url": "https://mtbu.kcg.gov.tw/",
+      "frequency": "每月／每會期（人工更新）",
+      "period_latest": "115-07",
+      "fetched_at": "115-07-31",
+      "note": "初始值來自捷運局議會報告與公開報導（截至 115 年 7 月）；115 年底進度尚待依捷運工程局最新月報原文逐項核對。",
+      "status": "manual",
+      "update_mode": "人工",
+      "待核對": true
+    }
+  }
+}

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>高雄市施政數據儀表板</title>
+  <meta name="description" content="高雄市與六都公開施政數據儀表板，涵蓋交通與軌道建設、治安、職安、社宅、經濟、人口與環境，資料取自各機關官方公開數據並定期自動更新。">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-top">
+      <div>
+        <h1 class="site-title">高雄市施政數據儀表板</h1>
+        <div class="site-meta" id="site-updated">載入資料中…</div>
+      </div>
+      <div class="prefs">
+        <div class="pref">
+          <span class="filter-label">底色</span>
+          <div class="seg-group" role="group" aria-label="底色切換">
+            <button type="button" class="seg-btn" data-pref="theme" data-val="light">白底</button>
+            <button type="button" class="seg-btn" data-pref="theme" data-val="dark">深色</button>
+          </div>
+        </div>
+        <div class="pref">
+          <span class="filter-label">字級</span>
+          <div class="seg-group" role="group" aria-label="字級大小">
+            <button type="button" class="seg-btn" data-pref="size" data-val="m">標準</button>
+            <button type="button" class="seg-btn" data-pref="size" data-val="l">大</button>
+            <button type="button" class="seg-btn" data-pref="size" data-val="xl">特大</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <div class="tab-bar-inner">
+    <nav class="tablist" role="tablist" aria-label="儀表板分頁" id="tablist">
+      <button class="tab-btn" role="tab" type="button" id="tab-overview" aria-controls="panel-overview" data-tab="overview">總覽</button>
+      <button class="tab-btn" role="tab" type="button" id="tab-traffic" aria-controls="panel-traffic" data-tab="traffic">交通</button>
+      <button class="tab-btn" role="tab" type="button" id="tab-crime" aria-controls="panel-crime" data-tab="crime">治安</button>
+      <button class="tab-btn" role="tab" type="button" id="tab-labor" aria-controls="panel-labor" data-tab="labor">職安</button>
+      <button class="tab-btn" role="tab" type="button" id="tab-housing" aria-controls="panel-housing" data-tab="housing">社宅</button>
+      <button class="tab-btn" role="tab" type="button" id="tab-economy" aria-controls="panel-economy" data-tab="economy">經濟</button>
+      <button class="tab-btn" role="tab" type="button" id="tab-popenv" aria-controls="panel-popenv" data-tab="popenv">人口與環境</button>
+      <button class="tab-btn" role="tab" type="button" id="tab-edge" aria-controls="panel-edge" data-tab="edge">高雄比較</button>
+      <button class="tab-btn" role="tab" type="button" id="tab-sources" aria-controls="panel-sources" data-tab="sources">資料來源</button>
+    </nav>
+  </div>
+</div>
+
+<main class="app" id="app-main">
+  <section class="tab-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview"></section>
+  <section class="tab-panel" role="tabpanel" id="panel-traffic" aria-labelledby="tab-traffic"></section>
+  <section class="tab-panel" role="tabpanel" id="panel-crime" aria-labelledby="tab-crime"></section>
+  <section class="tab-panel" role="tabpanel" id="panel-labor" aria-labelledby="tab-labor"></section>
+  <section class="tab-panel" role="tabpanel" id="panel-housing" aria-labelledby="tab-housing"></section>
+  <section class="tab-panel" role="tabpanel" id="panel-economy" aria-labelledby="tab-economy"></section>
+  <section class="tab-panel" role="tabpanel" id="panel-popenv" aria-labelledby="tab-popenv"></section>
+  <section class="tab-panel" role="tabpanel" id="panel-edge" aria-labelledby="tab-edge"></section>
+  <section class="tab-panel" role="tabpanel" id="panel-sources" aria-labelledby="tab-sources"></section>
+</main>
+
+<div class="tooltip" id="tooltip" role="tooltip" aria-hidden="true"></div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
