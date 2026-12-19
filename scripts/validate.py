@@ -106,8 +106,12 @@ def check_monthly_series(
             if not isinstance(val, (int, float)):
                 continue
 
+            # 有正負號之淨變動指標（可能跨 0）不適用負數與倍數門檻檢查
+            if metric in ("人口增減", "淨遷入"):
+                continue
+
             # 負數防呆（死亡／件數／人數不可為負）
-            if val < 0 and metric not in ("人口增減", "淨遷入"):
+            if val < 0:
                 anomalies.append({
                     "domain": domain,
                     "metric": metric,

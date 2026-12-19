@@ -1,6 +1,6 @@
 {
   "updated_roc": "115年12月19日",
-  "built_at": "2026-12-19T15:42:37+08:00",
+  "built_at": "2026-12-19T16:33:15+08:00",
   "validation_passed": true,
   "anomalies_count": 0,
   "sources": {
@@ -59,21 +59,21 @@
     },
     "economy": {
       "source_name": "主計總處／勞動部／財政部／經濟部／國科會／港務公司／民航局／觀光署",
-      "source_url": "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?k=defjsp",
+      "source_url": "https://data.gov.tw/",
       "frequency": "每月／每年（依指標）",
-      "period_latest": null,
-      "fetched_at": "2026-12-19T15:42:26+08:00",
-      "note": "共 12 項經濟指標；尚未取得自動結構化資料之指標一律維持 null 並於頁面標示「尚未取得」。",
-      "status": "pending",
+      "period_latest": "115-10",
+      "fetched_at": "2026-12-19T16:17:48+08:00",
+      "note": "第一批 5 項核心經濟指標已自動取得官方數據（共 5/12 項有實數）；其餘維持 null 不估計。",
+      "status": "partial",
       "update_mode": "自動／半自動"
     },
     "population_env": {
       "source_name": "內政部戶政司／環境部空氣品質監測網",
       "source_url": "https://www.ris.gov.tw/app/portal/346",
       "frequency": "每月更新",
-      "period_latest": null,
-      "fetched_at": "2026-12-19T15:42:35+08:00",
-      "note": "人口與環境指標；尚未取得之項目維持 null，不以估計值替代。",
+      "period_latest": "115-11",
+      "fetched_at": "2026-12-19T16:28:49+08:00",
+      "note": "人口數據已自動串接戶政司月報；環境數據待設定 MOENV_API_KEY。",
       "status": "partial",
       "update_mode": "自動／半自動"
     },

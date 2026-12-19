@@ -875,14 +875,53 @@
       });
     }
 
+    // 6. 經濟（有實數之核心指標自動納入成績單）
+    const econInds = Object.values((AUTO.economy && AUTO.economy.indicators) || {});
+    econInds.forEach(ind => {
+      if (!ind || !ind.latest || !ind.series) return;
+      const lat = ind.latest;
+      const lp = parseYM(lat);
+      const prevYM = lp ? `${lp.year - 1}-${pad2(lp.month)}` : null;
+      const lower = ind.direction === "lower_better";
+      const valRanked = computeRanks(cities.map(c => ({ city: c, value: ind.series[c] ? ind.series[c][lat] : null })), lower ? "asc" : "desc");
+      const khV = valRanked.find(r => r.city === KH);
+      const prevVal = (prevYM && ind.series[KH]) ? ind.series[KH][prevYM] : null;
+      const keys = Object.keys(ind.series[KH] || {}).sort();
+      const spark = keys.slice(-6).map(k => ind.series[KH][k]);
+      out.push({
+        id: "econ_" + ind.id, domain: "經濟", title: ind.name, unit: ind.unit, lowerIsBetter: lower, isPercent: ind.unit === "%",
+        khVal: khV ? khV.value : null, prevVal: typeof prevVal === "number" ? prevVal : null,
+        rankItem: khV, ranked: valRanked, spark,
+        period: fmtYM(lat), cutoff: fmtYM(lat),
+        sourceName: ind.meta.source_name, freq: ind.meta.frequency, note: ind.meta.note
+      });
+    });
+
+    // 7. 人口（內政部戶政司）
+    const popObj = AUTO.population_env && AUTO.population_env.population;
+    if (popObj && popObj.latest && popObj.series && popObj.series["人口數"]) {
+      const lat = popObj.latest, lp = parseYM(lat);
+      const prevYM = lp ? `${lp.year - 1}-${pad2(lp.month)}` : null;
+      const popR = computeRanks(cities.map(c => ({ city: c, value: popObj.series["人口數"][c] ? popObj.series["人口數"][c][lat] : null })), "desc");
+      const khP = popR.find(r => r.city === KH);
+      const pKeys = Object.keys(popObj.series["人口數"][KH] || {}).sort();
+      out.push({
+        id: "pop_total", domain: "人口環境", title: "現住人口數", unit: "人", lowerIsBetter: false, isPercent: false,
+        khVal: khP ? khP.value : null, prevVal: prevYM ? popObj.series["人口數"][KH][prevYM] : null,
+        rankItem: khP, ranked: popR, spark: pKeys.slice(-12).map(k => popObj.series["人口數"][KH][k]),
+        period: fmtYM(lat), cutoff: fmtYM(lat),
+        sourceName: "內政部戶政司", freq: "每月更新", note: "月底設籍現住人口數"
+      });
+    }
+
     // 計算是否符合「高雄領先項目」（沿用舊版規則：前 2 名、增減率須實際改善）
     out.forEach(it => {
       const r = it.rankItem;
-      const pctBad = it.isPercent && (it.lowerIsBetter ? it.khVal >= 0 : it.khVal <= 0);
+      const pctBad = it.isPercent && it.unit === "%" && it.prevVal === 0 && (it.lowerIsBetter ? it.khVal >= 0 : it.khVal <= 0);
       it.isLeading = !!(r && r.rank !== null && r.rank <= 2 && !pctBad);
-      if (it.khVal !== null && it.prevVal !== null && !it.isPercent) {
+      if (it.khVal !== null && it.prevVal !== null && !(it.isPercent && it.prevVal === 0)) {
         it.improved = it.lowerIsBetter ? (it.khVal < it.prevVal) : (it.khVal > it.prevVal);
-      } else if (it.isPercent && it.khVal !== null) {
+      } else if (it.isPercent && it.khVal !== null && it.prevVal === 0) {
         it.improved = it.lowerIsBetter ? (it.khVal < 0) : (it.khVal > 0);
       } else {
         it.improved = null;
@@ -959,17 +998,42 @@
       });
     }
 
-    // 卡片 5：經濟（營利事業銷售額 / 失業率 — 未取得則明確顯示「尚未取得」）
+    // 卡片 5：經濟（營利事業銷售額當年累計＋六都 YoY 排名）
     const econInds = (AUTO.economy && AUTO.economy.indicators) || {};
     const salesInd = econInds.business_sales;
-    cards.push({
-      tab: "economy", theme: "economy", title: "經濟｜民生與產業指標",
-      big: (salesInd && salesInd.latest) ? fmtInt(salesInd.latest) : "尚未取得",
-      unit: "", period: "12 項官方指標（4 層架構）",
-      delta: '<span class="delta-pill is-flat">點擊檢視四層經濟指標與 S 廊帶</span>',
-      rank: '<span class="rk rk-na">待資料串接</span>', dir: dirIconHTML(false),
-      spark: [], miniMap: null, cutoff: (salesInd && salesInd.latest) ? fmtYM(salesInd.latest) : "尚未取得", freq: "每月／每年"
-    });
+    const unempInd = econInds.unemployment_rate;
+    if (salesInd && salesInd.latest && salesInd.series && salesInd.series[KH]) {
+      const lat = salesInd.latest, lp = parseYM(lat);
+      const prevYM = lp ? `${lp.year - 1}-${pad2(lp.month)}` : null;
+      const khCur = salesInd.series[KH][lat];
+      const khPrev = prevYM ? salesInd.series[KH][prevYM] : null;
+      const miniMap = {};
+      const yoyEntries = cities.map(c => {
+        const cv = salesInd.series[c] ? salesInd.series[c][lat] : null;
+        const pv = (prevYM && salesInd.series[c]) ? salesInd.series[c][prevYM] : null;
+        miniMap[c] = cv;
+        return { city: c, value: (typeof cv === "number" && typeof pv === "number" && pv > 0) ? ((cv - pv) / pv) * 100 : null };
+      });
+      const yoyR = computeRanks(yoyEntries, "desc").find(r => r.city === KH);
+      const sKeys = Object.keys(salesInd.series[KH]).sort();
+      const unempKh = (unempInd && unempInd.latest && unempInd.series && unempInd.series[KH]) ? unempInd.series[KH][unempInd.latest] : null;
+      cards.push({
+        tab: "economy", theme: "economy", title: "經濟｜營利事業銷售額",
+        big: typeof khCur === "number" ? (khCur / 1000000).toFixed(2) : "尚未取得",
+        unit: "兆元", period: lp ? `${fmtRange(lp.year, lp.month)}累計` : "",
+        delta: deltaPillHTML(khCur, khPrev, "百萬元", false) + (unempKh !== null ? ` <span class="rk rk-top">失業率 ${unempKh.toFixed(1)}%</span>` : ""),
+        rank: rankBadgeHTML(yoyR), dir: '<span class="dir-tag">✓ 成長率排名</span>',
+        spark: sKeys.map(k => salesInd.series[KH][k]), miniMap, cutoff: fmtYM(lat), freq: "每月更新"
+      });
+    } else {
+      cards.push({
+        tab: "economy", theme: "economy", title: "經濟｜民生與產業指標",
+        big: "尚未取得", unit: "", period: "12 項官方指標（4 層架構）",
+        delta: '<span class="delta-pill is-flat">點擊檢視四層經濟指標與 S 廊帶</span>',
+        rank: '<span class="rk rk-na">待資料串接</span>', dir: dirIconHTML(false),
+        spark: [], miniMap: null, cutoff: "尚未取得", freq: "每月／每年"
+      });
+    }
 
     // 卡片 6：軌道建設（讀取 manual.json）
     const rail = MANUAL && MANUAL.rail;
@@ -1668,30 +1732,69 @@
     document.getElementById("house-csv").addEventListener("click", () => downloadCSV(`社宅進度_${latestKey}.csv`, headers, rows));
   }
 
-  /* ---------------- 6. 經濟 (ECONOMY — 新分頁) ---------------- */
+  /* ---------------- 6. 經濟 (ECONOMY — 新分頁，含實數、YoY/總量切換與六都圖表) ---------------- */
+  function computeEconStats(ind, rankMode) {
+    const cities = getCities();
+    if (!ind || !ind.latest || !ind.series) return null;
+    const lat = ind.latest;
+    const lp = parseYM(lat);
+    const prevYM = lp ? `${lp.year - 1}-${pad2(lp.month)}` : null;
+    const lower = ind.direction === "lower_better";
+    const khVal = ind.series[KH] ? ind.series[KH][lat] : null;
+    const khPrev = (prevYM && ind.series[KH]) ? ind.series[KH][prevYM] : null;
+
+    const totalRanked = computeRanks(cities.map(c => ({ city: c, value: ind.series[c] ? ind.series[c][lat] : null })), lower ? "asc" : "desc");
+    const yoyRanked = computeRanks(cities.map(c => {
+      const cv = ind.series[c] ? ind.series[c][lat] : null;
+      const pv = (prevYM && ind.series[c]) ? ind.series[c][prevYM] : null;
+      if (typeof cv !== "number" || typeof pv !== "number" || pv === 0) return { city: c, value: null };
+      const val = ind.unit === "%" ? (cv - pv) : ((cv - pv) / Math.abs(pv)) * 100;
+      return { city: c, value: val };
+    }), lower ? "asc" : "desc");
+
+    const hasYoy = yoyRanked.some(r => r.value !== null);
+    const useYoy = rankMode === "yoy" && hasYoy;
+    const activeRanked = useYoy ? yoyRanked : totalRanked;
+    const khR = activeRanked.find(r => r.city === KH);
+    const keys = Object.keys(ind.series[KH] || {}).sort();
+    const spark = keys.slice(-8).map(k => ind.series[KH][k]);
+    return { lat, prevYM, khVal, khPrev, lower, activeRanked, totalRanked, yoyRanked, useYoy, khR, spark };
+  }
+
+  function fmtEconVal(val, unit) {
+    if (typeof val !== "number" || !isFinite(val)) return "尚未取得";
+    if (unit === "%") return `${val.toFixed(1)}%`;
+    if (unit === "百萬元" && val >= 1000000) return `${(val / 1000000).toFixed(2)} 兆元`;
+    return `${fmtInt(val)} ${unit}`;
+  }
+
   function renderEconomy() {
     const panel = document.getElementById("panel-economy");
     const inds = Object.values((AUTO.economy && AUTO.economy.indicators) || {});
     const primaryIds = ["unemployment_rate", "labor_insured", "business_sales", "science_park_revenue"];
     const layers = ["民生", "產業", "門戶", "觀光"];
+    const rankMode = state.economy.rankMode;
 
     let html = `<div class="section-head">
       <div class="section-title-wrap"><span class="topic-dot t-economy"></span><h2 class="section-title">經濟指標</h2></div>
       <div class="seg-group" role="group" aria-label="排名切換">
-        <button type="button" class="seg-btn" data-emode="yoy" aria-pressed="${state.economy.rankMode === "yoy"}">較去年同期成長率（預設）</button>
-        <button type="button" class="seg-btn" data-emode="total" aria-pressed="${state.economy.rankMode === "total"}">總量</button>
+        <button type="button" class="seg-btn" data-emode="yoy" aria-pressed="${rankMode === "yoy"}">較去年同期成長率（預設）</button>
+        <button type="button" class="seg-btn" data-emode="total" aria-pressed="${rankMode === "total"}">總量</button>
       </div>
     </div>
     ${failedBannerHTML("economy", "尚未取得")}
+    ${rankLegendHTML()}
     <div class="kpi-grid-4">`;
 
     primaryIds.forEach(id => {
       const ind = inds.find(x => x.id === id);
       if (!ind) return;
-      const hasData = !!ind.latest;
+      const st = computeEconStats(ind, rankMode);
+      const isPct = ind.unit === "%";
       html += `<div class="card" style="margin-bottom:0">
-        <div class="chart-head"><h3 class="chart-title" style="font-size:0.95rem">${esc(ind.name)}</h3>${dirIconHTML(ind.direction === "lower_better")}</div>
-        <div class="${hasData ? "kpi-big num" : "econ-pending"}" style="margin:6px 0">${hasData ? esc(fmtNum(ind.latest)) : "尚未取得"}</div>
+        <div class="chart-head"><h3 class="chart-title" style="font-size:0.95rem">${esc(ind.name)}</h3>${st ? rankBadgeHTML(st.khR) : '<span class="rk rk-na">尚未取得</span>'}</div>
+        <div class="${st ? "kpi-big num" : "econ-pending"}" style="margin:6px 0;font-size:${st ? "1.65rem" : "0.95rem"}">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</div>
+        ${st ? `<div class="kpi-meta-row" style="margin-bottom:6px">${deltaPillHTML(st.khVal, st.khPrev, ind.unit, st.lower, isPct)} ${dirIconHTML(st.lower)}</div>` : ""}
         <div class="chart-meta">資料至 ${esc(ind.latest ? fmtYM(ind.latest) : "尚未取得")}｜${esc(ind.meta.frequency)}</div>
         <div class="chart-note">來源：<a href="${esc(safeUrl(ind.meta.source_url))}" target="_blank" rel="noopener noreferrer">${esc(ind.meta.source_name)}</a></div>
       </div>`;
@@ -1707,13 +1810,32 @@
       </div>
       <p class="chart-sub" style="margin-bottom:10px">聚焦科學園區營業額、新設公司動能與勞保投保人數，觀察北高雄產業聚落與就業成長。</p>
       <div class="econ-row-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:0">
-        ${sInds.map(ind => `<div class="econ-card">
-          <span class="econ-name">${esc(ind.name)}</span>
-          <span class="econ-pending">${ind.latest ? esc(fmtYM(ind.latest)) : "尚未取得"}</span>
-          <span class="chart-meta">${esc(ind.meta.source_name)}｜${esc(ind.meta.frequency)}</span>
-        </div>`).join("")}
+        ${sInds.map(ind => {
+          const st = computeEconStats(ind, rankMode);
+          return `<div class="econ-card">
+            <div style="display:flex;justify-content:space-between;gap:6px"><span class="econ-name">${esc(ind.name)}</span>${st ? rankBadgeHTML(st.khR) : ""}</div>
+            <span class="${st ? "econ-val num" : "econ-pending"}">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</span>
+            ${st ? `<div>${deltaPillHTML(st.khVal, st.khPrev, ind.unit, st.lower, ind.unit === "%")}</div>` : ""}
+            <span class="chart-meta">${esc(ind.meta.source_name)}｜資料至 ${esc(ind.latest ? fmtYM(ind.latest) : "尚未取得")}</span>
+          </div>`;
+        }).join("")}
       </div>
     </div>`;
+
+    // 已取得實數之核心指標六都橫條圖比較
+    const populated = inds.filter(x => x.latest && x.series && x.series[KH]);
+    if (populated.length) {
+      html += `<div class="econ-layer-head"><h3 class="econ-layer-title">六都比較圖表（${rankMode === "yoy" ? "較去年同期變動率／成長率" : "最新期別總量"}）</h3><span class="section-sub">共 ${populated.length} 項已取得官方實數</span></div>
+      <div class="two-col">
+        ${populated.map(ind => `<div class="card" style="margin-bottom:0">
+          <div class="chart-head">
+            <h4 class="chart-title">${esc(ind.name)}（${rankMode === "yoy" ? "年增減率" : ind.unit}）</h4>
+            <span class="chart-meta">${esc(chartMetaLabel(fmtYM(ind.latest), ind.meta.frequency, ind.meta.source_name))}</span>
+          </div>
+          <div class="chart-box" id="econ-bar-${esc(ind.id)}"></div>
+        </div>`).join("")}
+      </div>`;
+    }
 
     // 四層架構（民生／產業／門戶／觀光）
     layers.forEach(layer => {
@@ -1721,17 +1843,20 @@
       const isSecondaryLayer = layer === "門戶";
       html += `<div class="econ-layer-head">
         <h3 class="econ-layer-title">${esc(layer)}層${isSecondaryLayer ? "（次要參考：易受國際航運與外部景氣影響）" : ""}</h3>
-        <span class="section-sub">共 ${items.length} 項｜目前排序基準：${state.economy.rankMode === "yoy" ? "較去年同期成長率" : "總量"}</span>
+        <span class="section-sub">共 ${items.length} 項｜排序基準：${rankMode === "yoy" ? "較去年同期成長率" : "總量"}</span>
       </div>
       <div class="econ-row-grid">`;
       items.forEach(ind => {
         const lower = ind.direction === "lower_better";
+        const st = computeEconStats(ind, rankMode);
         html += `<div class="econ-card${ind.secondary_note ? " is-secondary" : ""}">
           <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start">
             <span class="econ-name">${esc(ind.name)}</span>
-            ${dirIconHTML(lower)}
+            ${st ? rankBadgeHTML(st.khR) : dirIconHTML(lower)}
           </div>
-          <div class="econ-pending">${ind.latest ? esc(fmtYM(ind.latest)) : "尚未取得"}</div>
+          <div class="${st ? "econ-val num" : "econ-pending"}">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</div>
+          ${st ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${deltaPillHTML(st.khVal, st.khPrev, ind.unit, lower, ind.unit === "%")}</div>` : ""}
+          ${st && st.spark.length >= 2 ? `<div style="margin-top:2px">${buildSparklineSVG(st.spark, cssVar("--city-kh"))}</div>` : ""}
           <div class="chart-meta">資料至 ${esc(ind.latest ? fmtYM(ind.latest) : "尚未取得")}｜${esc(ind.meta.frequency)}</div>
           <div class="chart-note">${esc(ind.secondary_note || ind.meta.note)}</div>
           <div class="chart-note">來源：<a href="${esc(safeUrl(ind.meta.source_url))}" target="_blank" rel="noopener noreferrer">${esc(ind.meta.source_name)}</a></div>
@@ -1745,39 +1870,87 @@
       false
     );
     panel.innerHTML = html;
+
+    populated.forEach(ind => {
+      const box = document.getElementById("econ-bar-" + ind.id);
+      const st = computeEconStats(ind, rankMode);
+      if (box && st) {
+        drawHorizontalBars(box, {
+          items: st.activeRanked,
+          unit: st.useYoy ? "%" : ind.unit,
+          isPercent: st.useYoy || ind.unit === "%",
+          diverging: st.useYoy,
+          compact: true,
+          tooltipTitle: `${ind.name}（${fmtYM(ind.latest)}）`
+        });
+      }
+    });
+
     panel.querySelectorAll("[data-emode]").forEach(b => b.addEventListener("click", () => { state.economy.rankMode = b.getAttribute("data-emode"); renderEconomy(); }));
     bindNavLinks(panel);
   }
 
-  /* ---------------- 7. 人口與環境 (POPENV — 新分頁) ---------------- */
+  /* ---------------- 7. 人口與環境 (POPENV — 含實數、六都比較、趨勢圖與 CSV) ---------------- */
   function renderPopEnv() {
     const panel = document.getElementById("panel-popenv");
     const pe = AUTO.population_env || {};
     const pop = pe.population || {};
     const env = pe.environment || {};
-
     const popMeta = pop.meta || {};
     const envMeta = env.meta || {};
+    const cities = getCities();
+    const lat = pop.latest;
+    const lp = parseYM(lat);
+    const prevYM = lp ? `${lp.year - 1}-${pad2(lp.month)}` : null;
+
+    const popCards = [
+      { key: "人口數", unit: "人", lower: false },
+      { key: "人口增減", unit: "人", lower: false },
+      { key: "淨遷入", unit: "人", lower: false },
+      { key: "出生數", unit: "人", lower: false }
+    ].map(cfg => {
+      const s = pop.series && pop.series[cfg.key];
+      const khVal = (s && lat && s[KH]) ? s[KH][lat] : null;
+      const khPrev = (s && prevYM && s[KH]) ? s[KH][prevYM] : null;
+      const ranked = (s && lat) ? computeRanks(cities.map(c => ({ city: c, value: s[c] ? s[c][lat] : null })), "desc") : [];
+      const khR = ranked.find(r => r.city === KH);
+      const keys = s && s[KH] ? Object.keys(s[KH]).sort() : [];
+      return { ...cfg, khVal, khPrev, ranked, khR, spark: keys.slice(-12).map(k => s[KH][k]) };
+    });
+
+    const metaPopLbl = chartMetaLabel(lat ? fmtYM(lat) : "尚未取得", popMeta.frequency || "每月更新", popMeta.source_name || "內政部戶政司");
 
     const html = `<div class="section-head">
       <div class="section-title-wrap"><span class="topic-dot t-popenv"></span><h2 class="section-title">人口與環境</h2></div>
       <p class="section-sub">人口動態（內政部戶政司）與空氣品質趨勢（環境部）</p>
     </div>
-    ${failedBannerHTML("population_env", "尚未取得")}
+    ${failedBannerHTML("population_env", lat ? fmtYM(lat) : "尚未取得")}
     <div class="card">
       <div class="chart-head">
-        <h3 class="chart-title">人口動態（人口數、人口增減、遷入遷出、出生數）</h3>
-        <span class="chart-meta">${esc(chartMetaLabel(pop.latest ? fmtYM(pop.latest) : "尚未取得", popMeta.frequency || "每月更新", popMeta.source_name || "內政部戶政司"))}</span>
+        <h3 class="chart-title">人口動態（高雄市最新期別：${esc(lat ? fmtYM(lat) : "尚未取得")}）</h3>
+        <span class="chart-meta">${esc(metaPopLbl)}</span>
       </div>
-      <div class="kpi-grid-4" style="margin-bottom:10px">
-        ${["人口數", "人口增減", "淨遷入", "出生數"].map(k => `<div class="econ-card">
-          <span class="econ-name">${esc(k)}</span>
-          <span class="econ-pending">尚未取得</span>
-          <span class="chart-meta">內政部戶政司（每月）</span>
+      <div class="kpi-grid-4" style="margin-bottom:14px">
+        ${popCards.map(c => `<div class="econ-card">
+          <div style="display:flex;justify-content:space-between;gap:6px"><span class="econ-name">${esc(c.key)}</span>${c.khR ? rankBadgeHTML(c.khR) : ""}</div>
+          <span class="${typeof c.khVal === "number" ? "econ-val num" : "econ-pending"}">${typeof c.khVal === "number" ? (c.khVal > 0 && (c.key === "人口增減" || c.key === "淨遷入") ? "+" : "") + fmtInt(c.khVal) + " 人" : "尚未取得"}</span>
+          ${typeof c.khVal === "number" ? `<div>${deltaPillHTML(c.khVal, c.khPrev, "人", false)}</div>` : ""}
+          ${c.spark.length >= 2 ? `<div>${buildSparklineSVG(c.spark, cssVar("--city-kh"))}</div>` : ""}
         </div>`).join("")}
       </div>
-      <p class="chart-note">戶政司開放資料 API 連線正常${pop.api_latest_detected ? `（已偵測官方最新期別 ${esc(fmtYM(pop.api_latest_detected))}）` : ""}；完整六都月序列彙整尚未寫入前一律標示「尚未取得」，不以估計值替代。</p>
+      ${lat ? `<div class="two-col" style="margin-bottom:0">
+        <div><h4 class="chart-title" style="font-size:0.95rem;margin-bottom:6px">六都現住人口數比較（${esc(fmtYM(lat))}）</h4><div class="chart-box" id="pop-bar-total"></div></div>
+        <div><h4 class="chart-title" style="font-size:0.95rem;margin-bottom:6px">六都單月淨遷入比較（${esc(fmtYM(lat))}）</h4><div class="chart-box" id="pop-bar-net"></div></div>
+      </div>` : ""}
     </div>
+    ${lat ? `<div class="card">
+      <div class="chart-head"><h3 class="chart-title">高雄市近一年每月出生數趨勢</h3><span class="chart-meta">${esc(metaPopLbl)}</span></div>
+      <div class="chart-box" id="pop-trend-birth"></div>
+    </div>
+    <details class="table-details"><summary>檢視六都人口明細資料表與下載 CSV</summary>
+      <div class="table-toolbar"><span class="section-sub">${esc(fmtYM(lat))} 六都人口動態（單位：人）</span><button type="button" class="btn" id="pop-csv">下載 CSV</button></div>
+      <div class="table-wrap" id="pop-table"></div>
+    </details>` : ""}
     <div class="card">
       <div class="chart-head">
         <h3 class="chart-title">空氣品質：PM2.5 歷年下降趨勢（主視覺）與空品良好日數比例</h3>
@@ -1789,11 +1962,42 @@
       </div>
     </div>
     ${buildFooterHTML([
-      { label: "人口統計", agency: "內政部戶政司", url: "https://www.ris.gov.tw/app/portal/346", freq: "每月更新", cutoff: pop.latest ? fmtYM(pop.latest) : "尚未取得" },
+      { label: "人口統計", agency: "內政部戶政司", url: "https://www.ris.gov.tw/app/portal/346", freq: "每月更新", cutoff: lat ? fmtYM(lat) : "尚未取得" },
       { label: "空氣品質", agency: "環境部空氣品質監測網", url: "https://airtw.moenv.gov.tw/", freq: "每月更新", cutoff: env.latest ? fmtYM(env.latest) : "尚未取得" }
     ], false)}`;
 
     panel.innerHTML = html;
+
+    if (lat) {
+      drawHorizontalBars(document.getElementById("pop-bar-total"), { items: popCards[0].ranked, unit: "人", compact: true, tooltipTitle: `${fmtYM(lat)} 現住人口數` });
+      drawHorizontalBars(document.getElementById("pop-bar-net"), { items: popCards[2].ranked, unit: "人", diverging: true, compact: true, tooltipTitle: `${fmtYM(lat)} 單月淨遷入` });
+      const birthS = pop.series["出生數"];
+      const mKeys = Object.keys(birthS[KH] || {}).sort();
+      const avgVals = mKeys.map(k => {
+        const vs = cities.map(c => birthS[c] ? birthS[c][k] : null).filter(v => typeof v === "number");
+        return vs.length === cities.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+      });
+      drawTrendLineChart(document.getElementById("pop-trend-birth"), {
+        labels: mKeys,
+        series: [
+          { label: "高雄市", isKH: true, color: cssVar("--city-kh"), values: mKeys.map(k => birthS[KH][k]) },
+          { label: "六都平均", isAvg: true, color: cssVar("--axis"), values: avgVals }
+        ],
+        unit: "人", fillGap: true
+      });
+
+      const headers = ["縣市", "現住人口數（人）", "人口增減（人）", "淨遷入（人）", "出生數（人）", "期別"];
+      const rows = cities.map(c => [
+        c,
+        pop.series["人口數"][c][lat] ?? "—",
+        pop.series["人口增減"][c][lat] ?? "—",
+        pop.series["淨遷入"][c][lat] ?? "—",
+        pop.series["出生數"][c][lat] ?? "—",
+        fmtYM(lat)
+      ]);
+      document.getElementById("pop-table").innerHTML = `<table class="data-table"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr class="${r[0] === KH ? "kh-row" : ""}">${r.map((v, i) => `<td>${i === 0 || i === 5 ? esc(v) : esc(fmtInt(Number(v)))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      document.getElementById("pop-csv").addEventListener("click", () => downloadCSV(`六都人口統計_${lat}.csv`, headers, rows));
+    }
   }
 
   /* ---------------- 8. 高雄比較 (EDGE — 改版成績單總表，點列展開) ---------------- */

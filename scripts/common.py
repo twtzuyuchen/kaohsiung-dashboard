@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import io
 import json
 import re
 import time
+import xml.etree.ElementTree as ET
+import zipfile
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -248,6 +251,28 @@ def load_existing_domain(domain: str) -> Optional[Dict[str, Any]]:
     if isinstance(auto, dict) and domain in auto:
         return auto[domain]
     return None
+
+
+def parse_ods_rows(content: bytes, sheet_index: int = 0) -> List[List[str]]:
+    """使用 Python 標準函式庫解析 .ods 試算表，回傳二維字串列。"""
+    ns_tbl = "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+    with zipfile.ZipFile(io.BytesIO(content)) as zf:
+        root = ET.fromstring(zf.read("content.xml"))
+    sheets = root.findall(f".//{{{ns_tbl}}}table")
+    if not sheets or sheet_index >= len(sheets):
+        return []
+    rows_out: List[List[str]] = []
+    for row in sheets[sheet_index].findall(f"{{{ns_tbl}}}table-row"):
+        vals: List[str] = []
+        for cell in row.findall(f"{{{ns_tbl}}}table-cell"):
+            rep = int(cell.attrib.get(f"{{{ns_tbl}}}number-columns-repeated", "1"))
+            txt = "".join(cell.itertext()).strip()
+            if rep > 40 and not txt:
+                continue
+            vals.extend([txt] * min(rep, 40))
+        if any(vals):
+            rows_out.append(vals)
+    return rows_out
 
 
 def write_staging(domain: str, payload: Dict[str, Any]) -> Path:
