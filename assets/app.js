@@ -875,10 +875,10 @@
       });
     }
 
-    // 6. 經濟（有實數之核心指標自動納入成績單）
+    // 6. 經濟（六都可比之核心指標自動納入成績單；單一實體如南科/高雄港/小港機場不列六都排名）
     const econInds = Object.values((AUTO.economy && AUTO.economy.indicators) || {});
     econInds.forEach(ind => {
-      if (!ind || !ind.latest || !ind.series) return;
+      if (!ind || !ind.latest || !ind.series || ind.single_entity) return;
       const lat = ind.latest;
       const lp = parseYM(lat);
       const prevYM = lp ? `${lp.year - 1}-${pad2(lp.month)}` : null;
@@ -1742,6 +1742,12 @@
     const lower = ind.direction === "lower_better";
     const khVal = ind.series[KH] ? ind.series[KH][lat] : null;
     const khPrev = (prevYM && ind.series[KH]) ? ind.series[KH][prevYM] : null;
+    const keys = Object.keys(ind.series[KH] || {}).sort();
+    const spark = keys.slice(-10).map(k => ind.series[KH][k]);
+
+    if (ind.single_entity) {
+      return { lat, prevYM, khVal, khPrev, lower, activeRanked: [], totalRanked: [], yoyRanked: [], useYoy: false, khR: null, spark, single: true };
+    }
 
     const totalRanked = computeRanks(cities.map(c => ({ city: c, value: ind.series[c] ? ind.series[c][lat] : null })), lower ? "asc" : "desc");
     const yoyRanked = computeRanks(cities.map(c => {
@@ -1756,14 +1762,13 @@
     const useYoy = rankMode === "yoy" && hasYoy;
     const activeRanked = useYoy ? yoyRanked : totalRanked;
     const khR = activeRanked.find(r => r.city === KH);
-    const keys = Object.keys(ind.series[KH] || {}).sort();
-    const spark = keys.slice(-8).map(k => ind.series[KH][k]);
-    return { lat, prevYM, khVal, khPrev, lower, activeRanked, totalRanked, yoyRanked, useYoy, khR, spark };
+    return { lat, prevYM, khVal, khPrev, lower, activeRanked, totalRanked, yoyRanked, useYoy, khR, spark, single: false };
   }
 
   function fmtEconVal(val, unit) {
     if (typeof val !== "number" || !isFinite(val)) return "尚未取得";
     if (unit === "%") return `${val.toFixed(1)}%`;
+    if (unit === "億元") return `${val.toLocaleString("zh-Hant-TW", { maximumFractionDigits: 1 })} 億元`;
     if (unit === "百萬元" && val >= 1000000) return `${(val / 1000000).toFixed(2)} 兆元`;
     return `${fmtInt(val)} ${unit}`;
   }
@@ -1791,8 +1796,11 @@
       if (!ind) return;
       const st = computeEconStats(ind, rankMode);
       const isPct = ind.unit === "%";
+      const badge = !st ? '<span class="rk rk-na">尚未取得</span>'
+        : st.single ? '<span class="rk rk-mid">園區／單一據點</span>'
+        : rankBadgeHTML(st.khR);
       html += `<div class="card" style="margin-bottom:0">
-        <div class="chart-head"><h3 class="chart-title" style="font-size:0.95rem">${esc(ind.name)}</h3>${st ? rankBadgeHTML(st.khR) : '<span class="rk rk-na">尚未取得</span>'}</div>
+        <div class="chart-head"><h3 class="chart-title" style="font-size:0.95rem">${esc(ind.name)}</h3>${badge}</div>
         <div class="${st ? "kpi-big num" : "econ-pending"}" style="margin:6px 0;font-size:${st ? "1.65rem" : "0.95rem"}">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</div>
         ${st ? `<div class="kpi-meta-row" style="margin-bottom:6px">${deltaPillHTML(st.khVal, st.khPrev, ind.unit, st.lower, isPct)} ${dirIconHTML(st.lower)}</div>` : ""}
         <div class="chart-meta">資料至 ${esc(ind.latest ? fmtYM(ind.latest) : "尚未取得")}｜${esc(ind.meta.frequency)}</div>
@@ -1822,18 +1830,26 @@
       </div>
     </div>`;
 
-    // 已取得實數之核心指標六都橫條圖比較
-    const populated = inds.filter(x => x.latest && x.series && x.series[KH]);
-    if (populated.length) {
-      html += `<div class="econ-layer-head"><h3 class="econ-layer-title">六都比較圖表（${rankMode === "yoy" ? "較去年同期變動率／成長率" : "最新期別總量"}）</h3><span class="section-sub">共 ${populated.length} 項已取得官方實數</span></div>
+    // 已取得實數之核心指標六都橫條圖比較（排除單一據點）＋三大科學園區對照
+    const populatedSix = inds.filter(x => !x.single_entity && x.latest && x.series && x.series[KH]);
+    const spInd = inds.find(x => x.id === "science_park_revenue" && x.extra && x.extra.parks);
+    if (populatedSix.length) {
+      html += `<div class="econ-layer-head"><h3 class="econ-layer-title">六都比較圖表（${rankMode === "yoy" ? "較去年同期變動率／成長率" : "最新期別總量"}）</h3><span class="section-sub">共 ${populatedSix.length} 項六都可比實數</span></div>
       <div class="two-col">
-        ${populated.map(ind => `<div class="card" style="margin-bottom:0">
+        ${populatedSix.map(ind => `<div class="card" style="margin-bottom:0">
           <div class="chart-head">
-            <h4 class="chart-title">${esc(ind.name)}（${rankMode === "yoy" ? "年增減率" : ind.unit}）</h4>
+            <h4 class="chart-title">${esc(ind.name)}（${computeEconStats(ind, rankMode).useYoy ? "年增減率" : ind.unit}）</h4>
             <span class="chart-meta">${esc(chartMetaLabel(fmtYM(ind.latest), ind.meta.frequency, ind.meta.source_name))}</span>
           </div>
           <div class="chart-box" id="econ-bar-${esc(ind.id)}"></div>
         </div>`).join("")}
+        ${spInd ? `<div class="card" style="margin-bottom:0">
+          <div class="chart-head">
+            <h4 class="chart-title">三大科學園區營業額比較（${esc(fmtYM(spInd.latest))}，億元）</h4>
+            <span class="chart-meta">來源：國科會表 C-3</span>
+          </div>
+          <div class="chart-box" id="econ-bar-parks"></div>
+        </div>` : ""}
       </div>`;
     }
 
@@ -1849,12 +1865,16 @@
       items.forEach(ind => {
         const lower = ind.direction === "lower_better";
         const st = computeEconStats(ind, rankMode);
+        const capInfo = (ind.id === "new_companies" && ind.extra && ind.extra.capital_100m && ind.latest && ind.extra.capital_100m[ind.latest])
+          ? `核准資本額：${ind.extra.capital_100m[ind.latest][KH]} 億元`
+          : "";
         html += `<div class="econ-card${ind.secondary_note ? " is-secondary" : ""}">
           <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start">
             <span class="econ-name">${esc(ind.name)}</span>
-            ${st ? rankBadgeHTML(st.khR) : dirIconHTML(lower)}
+            ${st ? (st.single ? '<span class="rk rk-mid">單一據點</span>' : rankBadgeHTML(st.khR)) : dirIconHTML(lower)}
           </div>
           <div class="${st ? "econ-val num" : "econ-pending"}">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</div>
+          ${capInfo ? `<div class="chart-meta num">${esc(capInfo)}</div>` : ""}
           ${st ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${deltaPillHTML(st.khVal, st.khPrev, ind.unit, lower, ind.unit === "%")}</div>` : ""}
           ${st && st.spark.length >= 2 ? `<div style="margin-top:2px">${buildSparklineSVG(st.spark, cssVar("--city-kh"))}</div>` : ""}
           <div class="chart-meta">資料至 ${esc(ind.latest ? fmtYM(ind.latest) : "尚未取得")}｜${esc(ind.meta.frequency)}</div>
@@ -1871,7 +1891,7 @@
     );
     panel.innerHTML = html;
 
-    populated.forEach(ind => {
+    populatedSix.forEach(ind => {
       const box = document.getElementById("econ-bar-" + ind.id);
       const st = computeEconStats(ind, rankMode);
       if (box && st) {
@@ -1885,6 +1905,17 @@
         });
       }
     });
+    if (spInd) {
+      const pBox = document.getElementById("econ-bar-parks");
+      if (pBox) {
+        const pItems = Object.entries(spInd.extra.parks).map(([pName, info]) => ({
+          city: pName.includes("南部") ? KH : pName.replace("科學園區", ""),
+          label: pName.replace("科學園區", ""),
+          value: info.values ? info.values[spInd.latest] : null
+        })).sort((a, b) => (b.value || 0) - (a.value || 0));
+        drawHorizontalBars(pBox, { items: pItems, unit: "億元", compact: true, tooltipTitle: `${fmtYM(spInd.latest)} 科學園區營業額` });
+      }
+    }
 
     panel.querySelectorAll("[data-emode]").forEach(b => b.addEventListener("click", () => { state.economy.rankMode = b.getAttribute("data-emode"); renderEconomy(); }));
     bindNavLinks(panel);

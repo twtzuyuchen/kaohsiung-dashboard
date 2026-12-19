@@ -1,13 +1,20 @@
 """
 抓取經濟分頁四層 12 項官方指標。
-第一批已實作全自動官方直取（六都齊全）：
+已實作全自動官方直取（共 10/12 項）：
+第一批（六都齊全）：
 1. 失業率（行政院主計總處 人力資源調查 table32.ods）
 2. 每戶可支配所得（行政院主計總處 家庭收支調查 data.gov.tw #9415 CSV）
 3. 勞保投保人數（勞動部勞保局 data.gov.tw #100999 歷年 CSV 彙總）
 4. 平均投保薪資（勞動部勞保局 data.gov.tw #100999 歷年 CSV 加權平均）
 5. 營利事業銷售額（財政部 財政統計月報表 3-12 累計 23120_{yyyMM}.ods）
+第二批：
+6. 新設公司家數與資本額（經濟部商業發展署 data.gov.tw #6047 每月 CSV）
+7. 工廠登記家數（經濟部產業發展署 data.gov.tw #6569 生產中工廠清冊 ZIP）
+8. 科學園區營業額（國科會 表 C-3 產業營業額成長情形比較表，南科含高雄園區）
+9. 高雄港貨櫃裝卸量（臺灣港務公司高雄港務分公司 貨櫃裝卸量統計表）
+10. 小港機場旅客人次（交通部民用航空局 表 3 各機場營運量 ODS）
 
-其餘第二批指標維持 null（尚未取得），絕不編造任何數字。
+觀光 2 項（旅館住宿人次、主要觀光據點遊客人次）因觀光署統計網採動態 SPA 尚無公開直載 CSV，維持 null（尚未取得），絕不編造數字。
 """
 from __future__ import annotations
 
@@ -15,6 +22,7 @@ import copy
 import csv
 import io
 import re
+import zipfile
 from collections import defaultdict
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
@@ -248,6 +256,203 @@ def fetch_mof_business_sales() -> Tuple[Dict[str, Dict[str, Optional[float]]], s
     return series, latest_url
 
 
+def fetch_new_companies(existing_series: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Optional[float]]], Dict[str, Any], str]:
+    """經濟部商業發展署（data.gov.tw #6047）：每月公司設立登記清冊 CSV，彙總六都新設公司家數與核准資本額。"""
+    api_url = "https://data.gov.tw/api/v2/rest/dataset/6047"
+    meta = http_request("GET", api_url, timeout=20, retries=3).json()
+    dists = (meta.get("result") or {}).get("distribution") or []
+
+    series: Dict[str, Dict[str, Optional[float]]] = copy.deepcopy(existing_series or {c: {} for c in CITIES})
+    for c in CITIES:
+        series.setdefault(c, {})
+    capital_by_ym: Dict[str, Dict[str, float]] = {}
+
+    for d in dists:
+        if d.get("resourceFormat") != "CSV" or not d.get("resourceDownloadUrl"):
+            continue
+        desc = str(d.get("resourceDescription") or "")
+        m = re.search(r"(\d{4})年(\d{1,2})月", desc)
+        if not m:
+            continue
+        ym = fmt_roc_ym(int(m.group(1)) - 1911, int(m.group(2)))
+        resp = http_request("GET", d["resourceDownloadUrl"], timeout=25, retries=3)
+        resp.encoding = "utf-8-sig"
+        reader = csv.DictReader(io.StringIO(resp.text))
+        cnt_map: Dict[str, int] = defaultdict(int)
+        cap_map: Dict[str, float] = defaultdict(float)
+        for row in reader:
+            addr = str(row.get("公司所在地") or "").strip()
+            city = normalize_city(addr[:3]) if len(addr) >= 3 else None
+            if city not in CITIES:
+                continue
+            cnt_map[city] += 1
+            cap = _to_float(row.get("資本額"))
+            if cap is not None and cap > 0:
+                cap_map[city] += cap
+        if cnt_map:
+            for c in CITIES:
+                series[c][ym] = cnt_map.get(c, 0)
+            capital_by_ym[ym] = {c: round(cap_map.get(c, 0) / 1e8, 2) for c in CITIES}
+
+    extra = {"capital_100m": capital_by_ym}
+    return series, extra, "https://data.gov.tw/dataset/6047"
+
+
+def fetch_factory_count(existing_series: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
+    """經濟部產業發展署（data.gov.tw #6569）：生產中工廠清冊 ZIP，彙總六都營運中工廠登記家數。"""
+    zip_url = "https://serv.gcis.nat.gov.tw/RDownLoad/Data/statistical/%E7%94%9F%E7%94%A2%E4%B8%AD%E5%B7%A5%E5%BB%A0%E6%B8%85%E5%86%8A.zip"
+    resp = http_request("GET", zip_url, timeout=45, retries=3)
+    series: Dict[str, Dict[str, Optional[float]]] = copy.deepcopy(existing_series or {c: {} for c in CITIES})
+    for c in CITIES:
+        series.setdefault(c, {})
+
+    with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
+        csv_name = next((n for n in zf.namelist() if n.lower().endswith(".csv")), None)
+        if not csv_name:
+            raise ValueError("生產中工廠清冊 ZIP 內找不到 CSV 檔")
+        m_ym = re.search(r"(\d{3})(\d{2})", csv_name)
+        ym = fmt_roc_ym(int(m_ym.group(1)), int(m_ym.group(2))) if m_ym else fmt_roc_ym(datetime.now(TZ_TAIPEI).year - 1911, datetime.now(TZ_TAIPEI).month)
+        cnt_map: Dict[str, int] = defaultdict(int)
+        with zf.open(csv_name) as f:
+            reader = csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", errors="replace"))
+            for row in reader:
+                loc = str(row.get("工廠市鎮鄉村里") or row.get("工廠地址") or "").strip()
+                city = normalize_city(loc[:3]) if len(loc) >= 3 else None
+                if city in CITIES:
+                    cnt_map[city] += 1
+        for c in CITIES:
+            series[c][ym] = cnt_map.get(c, 0)
+
+    return series, "https://data.gov.tw/dataset/6569"
+
+
+def fetch_science_park_revenue(existing_series: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Optional[float]]], Dict[str, Any], str]:
+    """國科會科學園區統計表 C-3：南部科學園區（含高雄園區）營業額與竹科／中科對照（單位：億元）。"""
+    url = "https://wsts.nstc.gov.tw/stsweb/sciencepark/ScienceParkReport.aspx?language=C&quyid=tqindustry03"
+    resp = http_request("GET", url, timeout=20, retries=3)
+    soup = BeautifulSoup(resp.text, "html.parser")
+
+    series: Dict[str, Dict[str, Optional[float]]] = copy.deepcopy(existing_series or {"高雄市": {}})
+    series.setdefault("高雄市", {})
+    parks_compare: Dict[str, Dict[str, Any]] = {}
+
+    cur_park: Optional[str] = None
+    for tr in soup.find_all("tr"):
+        cells = [td.get_text(" ", strip=True) for td in tr.find_all(["th", "td"])]
+        if len(cells) < 8:
+            continue
+        first = cells[0]
+        if "彙總" in first or "總計" in first:
+            cur_park = None
+            continue
+        if any(p in first for p in ("新竹科學園區", "中部科學園區", "南部科學園區")):
+            cur_park = first
+            period_cell = cells[1]
+            total_val = _to_float(cells[-1])
+        elif cur_park and re.search(r"\d{3}\s*年", first):
+            period_cell = first
+            total_val = _to_float(cells[-1])
+        elif cur_park and "成長率" in first:
+            parks_compare.setdefault(cur_park, {})["yoy_pct"] = _to_float(cells[-1])
+            continue
+        else:
+            continue
+
+        m_p = re.search(r"(\d{3})\s*年\s*\(\s*\d+\s*~\s*(\d+)\s*月", period_cell)
+        if not m_p or total_val is None:
+            continue
+        ym = fmt_roc_ym(int(m_p.group(1)), int(m_p.group(2)))
+        parks_compare.setdefault(cur_park, {}).setdefault("values", {})[ym] = round(total_val, 2)
+        if "南部科學園區" in cur_park:
+            series["高雄市"][ym] = round(total_val, 2)
+
+    if not series["高雄市"]:
+        raise ValueError("無法從國科會 C-3 頁面解析南部科學園區營業額")
+
+    return series, {"parks": parks_compare}, url
+
+
+def fetch_port_teu() -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
+    """臺灣港務公司高雄港務分公司：高雄港逐月貨櫃裝卸量（單位：TEU；僅存單月值避免與全年總計混用）。"""
+    url = "https://kh.twport.com.tw/statistics/Articles?a=999"
+    resp = http_request("GET", url, timeout=20, retries=3)
+    soup = BeautifulSoup(resp.text, "html.parser")
+    series: Dict[str, Dict[str, Optional[float]]] = {"高雄市": {}}
+
+    now = datetime.now(TZ_TAIPEI)
+    cur_roc_y = now.year - 1911
+
+    for tbl in soup.find_all("table"):
+        # 尋找該表之前最近的年份標題（例如 114年、115年）
+        prev_txt = ""
+        for prev_el in tbl.find_all_previous(["h2", "h3", "h4", "p", "caption", "strong", "span"], limit=6):
+            t = prev_el.get_text(" ", strip=True)
+            if re.search(r"11\d\s*年", t):
+                prev_txt = t
+                break
+        m_tbl_yr = re.search(r"(11\d)\s*年", prev_txt)
+        tbl_yr = int(m_tbl_yr.group(1)) if m_tbl_yr else None
+
+        mo_rows = []
+        for tr in tbl.find_all("tr"):
+            cells = [td.get_text(" ", strip=True) for td in tr.find_all(["th", "td"])]
+            if len(cells) < 2:
+                continue
+            m_mo = re.match(r"^(\d{1,2})月$", cells[0])
+            val = _to_float(cells[1])
+            if m_mo and val is not None and val > 0:
+                mo_rows.append((int(m_mo.group(1)), round(val)))
+        if mo_rows:
+            # 若標題沒抓到年份：12 筆完整月份視為去年 (cur_roc_y - 1)，不足 12 筆視為今年 (cur_roc_y)
+            yr = tbl_yr if tbl_yr else (cur_roc_y - 1 if len(mo_rows) == 12 else cur_roc_y)
+            for mo, val in mo_rows:
+                if yr < cur_roc_y or mo < now.month:
+                    series["高雄市"][fmt_roc_ym(yr, mo)] = val
+
+    if not series["高雄市"]:
+        raise ValueError("無法從高雄港務分公司頁面解析逐月貨櫃裝卸量")
+    return series, url
+
+
+def fetch_airport_passengers() -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
+    """交通部民用航空局表 3（各機場營運量 ODS）：小港機場逐月旅客總人次（抓近 2 年 ODS 以支援 YoY）。"""
+    list_url = "https://www.caa.gov.tw/article.aspx?a=1736&lang=1"
+    resp = http_request("GET", list_url, timeout=20, retries=3)
+    soup = BeautifulSoup(resp.text, "html.parser")
+    ods_links: List[Tuple[int, str]] = []
+    for a in soup.find_all("a", href=True):
+        title = a.get("title") or a.get_text(" ", strip=True)
+        m_yr = re.search(r"(11\d)年", title)
+        if "FileAtt" in a["href"] and ".ods" in title and m_yr:
+            ods_links.append((int(m_yr.group(1)), urljoin(list_url, a["href"])))
+    ods_links = sorted(set(ods_links), reverse=True)[:2]
+    if not ods_links:
+        raise ValueError("民航局頁面找不到最新年度 ODS 下載連結")
+
+    series: Dict[str, Dict[str, Optional[float]]] = {"高雄市": {}}
+    for target_yr, ods_url in ods_links:
+        r_ods = http_request("GET", ods_url, timeout=25, retries=3)
+        rows = parse_ods_rows(r_ods.content, sheet_index=0)
+        cur_year: Optional[int] = None
+        for row in rows:
+            if len(row) < 13:
+                continue
+            lbl = row[0].strip()
+            val = _to_float(row[12])
+            if val is None or val <= 0:
+                continue
+            m_yr = re.match(r"^(1\d{2})年$", lbl)
+            m_mo = re.match(r"^(\d{1,2})月$", lbl)
+            if m_yr:
+                cur_year = int(m_yr.group(1))
+            elif m_mo and cur_year == target_yr:
+                series["高雄市"][fmt_roc_ym(cur_year, int(m_mo.group(1)))] = round(val)
+
+    if not series["高雄市"]:
+        raise ValueError("無法從民航局 ODS 解析高雄國際機場逐月旅客人次")
+    return series, ods_links[0][1]
+
+
 ECONOMY_SPECS: List[Dict[str, Any]] = [
     {
         "id": "unemployment_rate", "layer": "民生", "name": "失業率", "unit": "%",
@@ -292,44 +497,44 @@ ECONOMY_SPECS: List[Dict[str, Any]] = [
     {
         "id": "new_companies", "layer": "產業", "name": "新設公司家數與資本額", "unit": "家",
         "direction": "higher_better", "primary_card": False, "s_corridor": True, "secondary_note": None,
-        "source_name": "經濟部商業發展署（商工行政開放資料）",
-        "source_url": "https://data.gcis.nat.gov.tw/",
-        "frequency": "每月更新", "update_mode": "半自動",
-        "note": "第二批待串接；目前維持 null（尚未取得）。",
+        "source_name": "經濟部商業發展署（data.gov.tw #6047）",
+        "source_url": "https://data.gov.tw/dataset/6047",
+        "frequency": "每月更新", "update_mode": "自動",
+        "note": "當月新設立公司登記家數（另附核准資本額億元）；由官方每月清冊 CSV 即時彙總。",
     },
     {
         "id": "factory_count", "layer": "產業", "name": "工廠登記家數", "unit": "家",
         "direction": "higher_better", "primary_card": False, "secondary_note": None,
-        "source_name": "經濟部統計處／主計總處縣市指標",
-        "source_url": "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?k=defjsp",
-        "frequency": "每年更新", "update_mode": "半自動",
-        "note": "第二批待串接；目前維持 null（尚未取得）。",
+        "source_name": "經濟部產業發展署（data.gov.tw #6569）",
+        "source_url": "https://data.gov.tw/dataset/6569",
+        "frequency": "每月更新", "update_mode": "自動",
+        "note": "生產中登記工廠公示名錄即時彙總（六都家數）。",
     },
     {
         "id": "science_park_revenue", "layer": "產業", "name": "科學園區營業額（南科含高雄園區）", "unit": "億元",
         "direction": "higher_better", "primary_card": True, "s_corridor": True, "secondary_note": None,
-        "source_name": "國家科學及技術委員會（科學園區統計）",
-        "source_url": "https://wsts.nstc.gov.tw/STSWeb/SciencePark/ScienceParkReport.aspx",
-        "frequency": "每雙月更新", "update_mode": "半自動",
-        "note": "國科會常規雙月報表以南科整體公布，未拆列高雄與橋頭園區；第二批待串接。",
+        "source_name": "國家科學及技術委員會（表 C-3）",
+        "source_url": "https://wsts.nstc.gov.tw/stsweb/sciencepark/ScienceParkReport.aspx?language=C&quyid=tqindustry03",
+        "frequency": "每月／雙月更新", "update_mode": "自動",
+        "note": "國科會常規統計表以「南部科學園區」整體公布（含臺南、高雄、橋頭等園區），未逐月拆列高雄園區。",
     },
     {
         "id": "port_teu", "layer": "門戶", "name": "高雄港貨櫃裝卸量", "unit": "TEU",
         "direction": "higher_better", "primary_card": False,
         "secondary_note": "受全球貿易與航運景氣波動影響較大，解讀時宜搭配國際海運景氣觀察。",
-        "source_name": "臺灣港務公司高雄港務分公司／交通部航港局",
-        "source_url": "https://www.twport.com.tw/",
-        "frequency": "每月更新", "update_mode": "半自動",
-        "note": "第二批待串接；目前維持 null（尚未取得）。",
+        "source_name": "臺灣港務公司高雄港務分公司",
+        "source_url": "https://kh.twport.com.tw/statistics/Articles?a=999",
+        "frequency": "每月更新", "update_mode": "自動",
+        "note": "二十呎標準貨櫃（TEU），含進港櫃與出港櫃（單一港口無六都排名）。",
     },
     {
         "id": "airport_passengers", "layer": "門戶", "name": "小港機場旅客人次", "unit": "人次",
         "direction": "higher_better", "primary_card": False,
         "secondary_note": "受航空運能與國際航線復甦節奏影響。",
-        "source_name": "交通部民用航空局",
-        "source_url": "https://www.caa.gov.tw/article.aspx?a=175&lang=1",
-        "frequency": "每月更新", "update_mode": "半自動",
-        "note": "第二批待串接；目前維持 null（尚未取得）。",
+        "source_name": "交通部民用航空局（表 3 各機場營運量）",
+        "source_url": "https://www.caa.gov.tw/article.aspx?a=1736&lang=1",
+        "frequency": "每月更新", "update_mode": "自動",
+        "note": "高雄國際機場國際線與國內線進出及過境旅客總人次（單一機場無六都排名）。",
     },
     {
         "id": "hotel_guests", "layer": "觀光", "name": "旅館住宿人次", "unit": "人次",
@@ -396,26 +601,83 @@ def main() -> None:
         errors["business_sales"] = str(exc)
         print(f"[fetch_economy] 營利事業銷售額失敗：{exc}")
 
+    extra_map: Dict[str, Dict[str, Any]] = {}
+
+    # 5. 新設公司家數與資本額
+    try:
+        s, ex, u = fetch_new_companies((indicators.get("new_companies") or {}).get("series") or {})
+        fetched_map["new_companies"] = (s, u)
+        extra_map["new_companies"] = ex
+        print(f"[fetch_economy] 新設公司成功：latest={latest_complete_six_city_ym(s)}")
+    except Exception as exc:
+        errors["new_companies"] = str(exc)
+        print(f"[fetch_economy] 新設公司失敗：{exc}")
+
+    # 6. 工廠登記家數
+    try:
+        s, u = fetch_factory_count((indicators.get("factory_count") or {}).get("series") or {})
+        fetched_map["factory_count"] = (s, u)
+        print(f"[fetch_economy] 工廠登記家數成功：latest={latest_complete_six_city_ym(s)}")
+    except Exception as exc:
+        errors["factory_count"] = str(exc)
+        print(f"[fetch_economy] 工廠登記家數失敗：{exc}")
+
+    # 7. 科學園區營業額（南科）
+    try:
+        s, ex, u = fetch_science_park_revenue((indicators.get("science_park_revenue") or {}).get("series") or {})
+        fetched_map["science_park_revenue"] = (s, u)
+        extra_map["science_park_revenue"] = ex
+        lat_sp = sorted(s["高雄市"].keys())[-1] if s.get("高雄市") else None
+        print(f"[fetch_economy] 科學園區營業額成功：latest={lat_sp}")
+    except Exception as exc:
+        errors["science_park_revenue"] = str(exc)
+        print(f"[fetch_economy] 科學園區營業額失敗：{exc}")
+
+    # 8. 高雄港貨櫃裝卸量
+    try:
+        s, u = fetch_port_teu()
+        fetched_map["port_teu"] = (s, u)
+        lat_pt = sorted(s["高雄市"].keys())[-1] if s.get("高雄市") else None
+        print(f"[fetch_economy] 高雄港貨櫃裝卸量成功：latest={lat_pt}")
+    except Exception as exc:
+        errors["port_teu"] = str(exc)
+        print(f"[fetch_economy] 高雄港貨櫃裝卸量失敗：{exc}")
+
+    # 9. 小港機場旅客人次
+    try:
+        s, u = fetch_airport_passengers()
+        fetched_map["airport_passengers"] = (s, u)
+        lat_ap = sorted(s["高雄市"].keys())[-1] if s.get("高雄市") else None
+        print(f"[fetch_economy] 小港機場旅客人次成功：latest={lat_ap}")
+    except Exception as exc:
+        errors["airport_passengers"] = str(exc)
+        print(f"[fetch_economy] 小港機場旅客人次失敗：{exc}")
+
     ok_count = 0
     for spec in ECONOMY_SPECS:
         ind_id = spec["id"]
         prev = indicators.get(ind_id, {})
         src_url = spec["source_url"]
+        single_entity = ind_id in ("science_park_revenue", "port_teu", "airport_passengers")
 
         if ind_id in fetched_map:
             series, real_url = fetched_map[ind_id]
             src_url = real_url or src_url
-            latest = latest_complete_six_city_ym(series)
+            if single_entity:
+                kh_keys = sorted((series.get("高雄市") or {}).keys())
+                latest = kh_keys[-1] if kh_keys else None
+            else:
+                latest = latest_complete_six_city_ym(series)
             ind_status = "ok" if latest else "pending"
             if ind_status == "ok":
                 ok_count += 1
         elif ind_id in errors:
-            series = prev.get("series") or {c: {} for c in CITIES}
-            latest = latest_complete_six_city_ym(series) if any(series.values()) else prev.get("latest")
+            series = prev.get("series") or ({c: {} for c in CITIES} if not single_entity else {"高雄市": {}})
+            latest = prev.get("latest")
             ind_status = "failed"
         else:
-            series = prev.get("series") or {c: {} for c in CITIES}
-            latest = latest_complete_six_city_ym(series) if any(series.values()) else prev.get("latest")
+            series = prev.get("series") or ({c: {} for c in CITIES} if not single_entity else {"高雄市": {}})
+            latest = prev.get("latest")
             ind_status = "ok" if latest else "pending"
             if ind_status == "ok":
                 ok_count += 1
@@ -428,9 +690,11 @@ def main() -> None:
             "direction": spec["direction"],
             "primary_card": spec["primary_card"],
             "s_corridor": spec.get("s_corridor", False),
+            "single_entity": single_entity,
             "secondary_note": spec.get("secondary_note"),
             "latest": latest,
             "series": series,
+            "extra": extra_map.get(ind_id, prev.get("extra")),
             "meta": make_meta(
                 source_name=spec["source_name"],
                 source_url=src_url,

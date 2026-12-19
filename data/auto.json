@@ -1195,7 +1195,7 @@
         "source_url": "https://roadsafety.tw/Dashboard/Custom?type=30日死亡人數",
         "frequency": "每月更新",
         "period_latest": "115-09",
-        "fetched_at": "2026-12-19T16:37:33+08:00",
+        "fetched_at": "2026-12-19T12:20:06+08:00",
         "note": "統計口徑為事故後 30 日內死亡人數；112 年後為初估值，與 A1 類（24 小時內）不可混用。",
         "status": "ok",
         "update_mode": "半自動"
@@ -1205,7 +1205,7 @@
         "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
         "frequency": "每月更新",
         "period_latest": "115-10",
-        "fetched_at": "2026-12-19T16:37:33+08:00",
+        "fetched_at": "2026-12-19T12:20:06+08:00",
         "note": "A1 類為事故當場或 24 小時內死亡人數，數字較 30 日內死亡少，兩者不可混用。",
         "status": "ok",
         "update_mode": "自動"
@@ -5361,7 +5361,7 @@
       "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
       "frequency": "每月更新",
       "period_latest": "115-10",
-      "fetched_at": "2026-12-19T16:37:33+08:00",
+      "fetched_at": "2026-12-19T12:20:07+08:00",
       "note": "113 年 9 月起警方計算方式改變（部分案類改為 1 被害人 1 發生數），前後不宜直接比較；重大刑案＝暴力犯罪＋重大竊盜；酒駕死亡為 30 日內死亡。",
       "status": "ok",
       "update_mode": "自動"
@@ -5681,7 +5681,7 @@
       "source_url": "https://www.osha.gov.tw/48110/48417/198096/198099/lpsimplelist",
       "frequency": "每季更新",
       "period_latest": "115-09",
-      "fetched_at": "2026-12-19T16:37:34+08:00",
+      "fetched_at": "2026-12-19T12:20:07+08:00",
       "note": "當年 1 月起累計值，尚待認定案件未列入。",
       "status": "ok",
       "update_mode": "半自動"
@@ -5896,6 +5896,7 @@
         "direction": "lower_better",
         "primary_card": true,
         "s_corridor": false,
+        "single_entity": false,
         "secondary_note": null,
         "latest": "115-06",
         "series": {
@@ -5930,12 +5931,13 @@
             "114-06": 3.2
           }
         },
+        "extra": null,
         "meta": {
           "source_name": "行政院主計總處 人力資源調查（縣市別表 32）",
           "source_url": "https://www.stat.gov.tw/News.aspx?n=4003",
           "frequency": "每半年／每年更新",
           "period_latest": "115-06",
-          "fetched_at": "2026-12-19T16:37:37+08:00",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
           "note": "主計總處縣市別失業率（越低越好；06 月代表上半年、12 月代表全年）。",
           "status": "ok",
           "update_mode": "自動"
@@ -5949,6 +5951,7 @@
         "direction": "higher_better",
         "primary_card": true,
         "s_corridor": true,
+        "single_entity": false,
         "secondary_note": null,
         "latest": "114-12",
         "series": {
@@ -5989,12 +5992,13 @@
             "114-12": 1099629
           }
         },
+        "extra": null,
         "meta": {
           "source_name": "勞動部勞保局（data.gov.tw #100999）",
           "source_url": "https://data.gov.tw/dataset/100999",
           "frequency": "每月更新（按年集結）",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-19T16:37:37+08:00",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
           "note": "各縣市勞工保險月底投保人數加總；六都排名預設採較去年同期成長率。",
           "status": "ok",
           "update_mode": "自動"
@@ -6008,6 +6012,7 @@
         "direction": "higher_better",
         "primary_card": false,
         "s_corridor": false,
+        "single_entity": false,
         "secondary_note": null,
         "latest": "114-12",
         "series": {
@@ -6048,12 +6053,13 @@
             "114-12": 35132
           }
         },
+        "extra": null,
         "meta": {
           "source_name": "勞動部勞保局（data.gov.tw #100999）",
           "source_url": "https://data.gov.tw/dataset/100999",
           "frequency": "每月更新（按年集結）",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-19T16:37:37+08:00",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
           "note": "依各業別投保人數加權計算之平均月投保薪資（受投保級距上限影響）。",
           "status": "ok",
           "update_mode": "自動"
@@ -6067,6 +6073,7 @@
         "direction": "higher_better",
         "primary_card": false,
         "s_corridor": false,
+        "single_entity": false,
         "secondary_note": null,
         "latest": "114-12",
         "series": {
@@ -6119,12 +6126,13 @@
             "114-12": 1206020
           }
         },
+        "extra": null,
         "meta": {
           "source_name": "行政院主計總處 家庭收支調查（data.gov.tw #9415）",
           "source_url": "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11525/232214/006-平均每戶可支配所得按區域別分.csv",
           "frequency": "每年更新",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-19T16:37:37+08:00",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
           "note": "家庭收支調查縣市別平均每戶可支配所得（每年 8 月發布前一年結果）。",
           "status": "ok",
           "update_mode": "自動"
@@ -6138,6 +6146,7 @@
         "direction": "higher_better",
         "primary_card": true,
         "s_corridor": false,
+        "single_entity": false,
         "secondary_note": null,
         "latest": "115-10",
         "series": {
@@ -6184,12 +6193,13 @@
             "115-10": 4136016
           }
         },
+        "extra": null,
         "meta": {
           "source_name": "財政部 財政統計月報（表 3-12）",
           "source_url": "https://service.mof.gov.tw/public/Data/statistic/monthly/11510/23120_11510.ods",
           "frequency": "每月更新",
           "period_latest": "115-10",
-          "fetched_at": "2026-12-19T16:37:37+08:00",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
           "note": "當年 1 月起累計銷售額（新臺幣百萬元）；六都排名預設採較去年同期成長率。",
           "status": "ok",
           "update_mode": "自動"
@@ -6203,25 +6213,64 @@
         "direction": "higher_better",
         "primary_card": false,
         "s_corridor": true,
+        "single_entity": false,
         "secondary_note": null,
-        "latest": null,
+        "latest": "115-11",
         "series": {
-          "新北市": {},
-          "臺北市": {},
-          "桃園市": {},
-          "臺中市": {},
-          "臺南市": {},
-          "高雄市": {}
+          "新北市": {
+            "115-10": 484,
+            "115-11": 506
+          },
+          "臺北市": {
+            "115-10": 711,
+            "115-11": 697
+          },
+          "桃園市": {
+            "115-10": 254,
+            "115-11": 305
+          },
+          "臺中市": {
+            "115-10": 454,
+            "115-11": 528
+          },
+          "臺南市": {
+            "115-10": 175,
+            "115-11": 178
+          },
+          "高雄市": {
+            "115-10": 291,
+            "115-11": 294
+          }
+        },
+        "extra": {
+          "capital_100m": {
+            "115-10": {
+              "新北市": 14.83,
+              "臺北市": 44.65,
+              "桃園市": 6.57,
+              "臺中市": 20.62,
+              "臺南市": 3.3,
+              "高雄市": 6.43
+            },
+            "115-11": {
+              "新北市": 16.71,
+              "臺北市": 33.28,
+              "桃園市": 13.08,
+              "臺中市": 13.87,
+              "臺南市": 5.05,
+              "高雄市": 10.98
+            }
+          }
         },
         "meta": {
-          "source_name": "經濟部商業發展署（商工行政開放資料）",
-          "source_url": "https://data.gcis.nat.gov.tw/",
+          "source_name": "經濟部商業發展署（data.gov.tw #6047）",
+          "source_url": "https://data.gov.tw/dataset/6047",
           "frequency": "每月更新",
-          "period_latest": null,
-          "fetched_at": "2026-12-19T16:37:37+08:00",
-          "note": "第二批待串接；目前維持 null（尚未取得）。",
-          "status": "pending",
-          "update_mode": "半自動"
+          "period_latest": "115-11",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
+          "note": "當月新設立公司登記家數（另附核准資本額億元）；由官方每月清冊 CSV 即時彙總。",
+          "status": "ok",
+          "update_mode": "自動"
         }
       },
       "factory_count": {
@@ -6232,25 +6281,39 @@
         "direction": "higher_better",
         "primary_card": false,
         "s_corridor": false,
+        "single_entity": false,
         "secondary_note": null,
-        "latest": null,
+        "latest": "115-10",
         "series": {
-          "新北市": {},
-          "臺北市": {},
-          "桃園市": {},
-          "臺中市": {},
-          "臺南市": {},
-          "高雄市": {}
+          "新北市": {
+            "115-10": 18663
+          },
+          "臺北市": {
+            "115-10": 865
+          },
+          "桃園市": {
+            "115-10": 12990
+          },
+          "臺中市": {
+            "115-10": 20305
+          },
+          "臺南市": {
+            "115-10": 9905
+          },
+          "高雄市": {
+            "115-10": 8893
+          }
         },
+        "extra": null,
         "meta": {
-          "source_name": "經濟部統計處／主計總處縣市指標",
-          "source_url": "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?k=defjsp",
-          "frequency": "每年更新",
-          "period_latest": null,
-          "fetched_at": "2026-12-19T16:37:37+08:00",
-          "note": "第二批待串接；目前維持 null（尚未取得）。",
-          "status": "pending",
-          "update_mode": "半自動"
+          "source_name": "經濟部產業發展署（data.gov.tw #6569）",
+          "source_url": "https://data.gov.tw/dataset/6569",
+          "frequency": "每月更新",
+          "period_latest": "115-10",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
+          "note": "生產中登記工廠公示名錄即時彙總（六都家數）。",
+          "status": "ok",
+          "update_mode": "自動"
         }
       },
       "science_park_revenue": {
@@ -6261,25 +6324,54 @@
         "direction": "higher_better",
         "primary_card": true,
         "s_corridor": true,
+        "single_entity": true,
         "secondary_note": null,
-        "latest": null,
+        "latest": "115-10",
         "series": {
           "新北市": {},
           "臺北市": {},
           "桃園市": {},
           "臺中市": {},
           "臺南市": {},
-          "高雄市": {}
+          "高雄市": {
+            "114-10": 2720.71,
+            "115-10": 3401.2
+          }
+        },
+        "extra": {
+          "parks": {
+            "新竹科學園區": {
+              "values": {
+                "114-10": 1358.45,
+                "115-10": 2877.03
+              },
+              "yoy_pct": 111.79
+            },
+            "中部科學園區": {
+              "values": {
+                "114-10": 980.87,
+                "115-10": 1206.96
+              },
+              "yoy_pct": 23.05
+            },
+            "南部科學園區": {
+              "values": {
+                "114-10": 2720.71,
+                "115-10": 3401.2
+              },
+              "yoy_pct": 25.01
+            }
+          }
         },
         "meta": {
-          "source_name": "國家科學及技術委員會（科學園區統計）",
-          "source_url": "https://wsts.nstc.gov.tw/STSWeb/SciencePark/ScienceParkReport.aspx",
-          "frequency": "每雙月更新",
-          "period_latest": null,
-          "fetched_at": "2026-12-19T16:37:37+08:00",
-          "note": "國科會常規雙月報表以南科整體公布，未拆列高雄與橋頭園區；第二批待串接。",
-          "status": "pending",
-          "update_mode": "半自動"
+          "source_name": "國家科學及技術委員會（表 C-3）",
+          "source_url": "https://wsts.nstc.gov.tw/stsweb/sciencepark/ScienceParkReport.aspx?language=C&quyid=tqindustry03",
+          "frequency": "每月／雙月更新",
+          "period_latest": "115-10",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
+          "note": "國科會常規統計表以「南部科學園區」整體公布（含臺南、高雄、橋頭等園區），未逐月拆列高雄園區。",
+          "status": "ok",
+          "update_mode": "自動"
         }
       },
       "port_teu": {
@@ -6290,25 +6382,34 @@
         "direction": "higher_better",
         "primary_card": false,
         "s_corridor": false,
+        "single_entity": true,
         "secondary_note": "受全球貿易與航運景氣波動影響較大，解讀時宜搭配國際海運景氣觀察。",
-        "latest": null,
+        "latest": "115-11",
         "series": {
-          "新北市": {},
-          "臺北市": {},
-          "桃園市": {},
-          "臺中市": {},
-          "臺南市": {},
-          "高雄市": {}
+          "高雄市": {
+            "115-01": 754113,
+            "115-02": 616873,
+            "115-03": 760029,
+            "115-04": 697903,
+            "115-05": 737735,
+            "115-06": 708466,
+            "115-07": 750947,
+            "115-08": 712522,
+            "115-09": 753741,
+            "115-10": 777500,
+            "115-11": 697826
+          }
         },
+        "extra": null,
         "meta": {
-          "source_name": "臺灣港務公司高雄港務分公司／交通部航港局",
-          "source_url": "https://www.twport.com.tw/",
+          "source_name": "臺灣港務公司高雄港務分公司",
+          "source_url": "https://kh.twport.com.tw/statistics/Articles?a=999",
           "frequency": "每月更新",
-          "period_latest": null,
-          "fetched_at": "2026-12-19T16:37:37+08:00",
-          "note": "第二批待串接；目前維持 null（尚未取得）。",
-          "status": "pending",
-          "update_mode": "半自動"
+          "period_latest": "115-11",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
+          "note": "二十呎標準貨櫃（TEU），含進港櫃與出港櫃（單一港口無六都排名）。",
+          "status": "ok",
+          "update_mode": "自動"
         }
       },
       "airport_passengers": {
@@ -6319,25 +6420,45 @@
         "direction": "higher_better",
         "primary_card": false,
         "s_corridor": false,
+        "single_entity": true,
         "secondary_note": "受航空運能與國際航線復甦節奏影響。",
-        "latest": null,
+        "latest": "115-10",
         "series": {
-          "新北市": {},
-          "臺北市": {},
-          "桃園市": {},
-          "臺中市": {},
-          "臺南市": {},
-          "高雄市": {}
+          "高雄市": {
+            "115-01": 638827,
+            "115-02": 650626,
+            "115-03": 704960,
+            "115-04": 681050,
+            "115-05": 669748,
+            "115-06": 661709,
+            "115-07": 724690,
+            "115-08": 726098,
+            "115-09": 639844,
+            "115-10": 683690,
+            "114-01": 528573,
+            "114-02": 512347,
+            "114-03": 551030,
+            "114-04": 570543,
+            "114-05": 576648,
+            "114-06": 576617,
+            "114-07": 601931,
+            "114-08": 637275,
+            "114-09": 527571,
+            "114-10": 642104,
+            "114-11": 588986,
+            "114-12": 657537
+          }
         },
+        "extra": null,
         "meta": {
-          "source_name": "交通部民用航空局",
-          "source_url": "https://www.caa.gov.tw/article.aspx?a=175&lang=1",
+          "source_name": "交通部民用航空局（表 3 各機場營運量）",
+          "source_url": "https://www.caa.gov.tw/FileAtt.ashx?lang=1&id=42026",
           "frequency": "每月更新",
-          "period_latest": null,
-          "fetched_at": "2026-12-19T16:37:37+08:00",
-          "note": "第二批待串接；目前維持 null（尚未取得）。",
-          "status": "pending",
-          "update_mode": "半自動"
+          "period_latest": "115-10",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
+          "note": "高雄國際機場國際線與國內線進出及過境旅客總人次（單一機場無六都排名）。",
+          "status": "ok",
+          "update_mode": "自動"
         }
       },
       "hotel_guests": {
@@ -6348,6 +6469,7 @@
         "direction": "higher_better",
         "primary_card": false,
         "s_corridor": false,
+        "single_entity": false,
         "secondary_note": null,
         "latest": null,
         "series": {
@@ -6358,12 +6480,13 @@
           "臺南市": {},
           "高雄市": {}
         },
+        "extra": null,
         "meta": {
           "source_name": "交通部觀光署（旅宿業營運統計）",
           "source_url": "https://stat.taiwan.net.tw/",
           "frequency": "每月更新",
           "period_latest": null,
-          "fetched_at": "2026-12-19T16:37:37+08:00",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
           "note": "第二批待串接；目前維持 null（尚未取得）。",
           "status": "pending",
           "update_mode": "半自動"
@@ -6377,6 +6500,7 @@
         "direction": "higher_better",
         "primary_card": false,
         "s_corridor": false,
+        "single_entity": false,
         "secondary_note": null,
         "latest": null,
         "series": {
@@ -6387,12 +6511,13 @@
           "臺南市": {},
           "高雄市": {}
         },
+        "extra": null,
         "meta": {
           "source_name": "交通部觀光署（觀光統計資料庫）",
           "source_url": "https://stat.taiwan.net.tw/scenicSpot",
           "frequency": "每月更新",
           "period_latest": null,
-          "fetched_at": "2026-12-19T16:37:37+08:00",
+          "fetched_at": "2026-12-19T21:13:58+08:00",
           "note": "第二批待串接；目前維持 null（尚未取得）。",
           "status": "pending",
           "update_mode": "半自動"
@@ -6404,8 +6529,8 @@
       "source_url": "https://data.gov.tw/",
       "frequency": "每月／每年（依指標）",
       "period_latest": "115-10",
-      "fetched_at": "2026-12-19T16:37:37+08:00",
-      "note": "第一批 5 項核心經濟指標已自動取得官方數據（共 5/12 項有實數）；其餘維持 null 不估計。",
+      "fetched_at": "2026-12-19T21:13:58+08:00",
+      "note": "第一批 5 項核心經濟指標已自動取得官方數據（共 10/12 項有實數）；其餘維持 null 不估計。",
       "status": "partial",
       "update_mode": "自動／半自動"
     }
