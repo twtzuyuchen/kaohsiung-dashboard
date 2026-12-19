@@ -19,9 +19,10 @@
 
   const state = {
     tab: "overview",
-    traffic: { metric: D30_NAME, mode: "monthly", expandAll: false, startYear: null, endYear: null, infoOpen: false, selectedRail: "yellow" },
-    crime: { metric: "暴力犯罪", mode: "monthly", expandAll: false, startYear: null, endYear: null },
-    labor: { periodKey: null, category: "deaths" },
+    traffic: { metric: D30_NAME, mode: "monthly", expandAll: false, startYear: null, endYear: null, infoOpen: false, selectedRail: "yellow", view6: window.innerWidth < 640 ? "map" : "bar" },
+    crime: { metric: "暴力犯罪", mode: "monthly", expandAll: false, startYear: null, endYear: null, view6: window.innerWidth < 640 ? "map" : "bar" },
+    labor: { periodKey: null, category: "deaths", view6: window.innerWidth < 640 ? "map" : "bar" },
+    housing: { view6: window.innerWidth < 640 ? "map" : "bar" },
     economy: { rankMode: "yoy" }, // yoy | total
     edge: { filter: "all", openRow: null }
   };
@@ -183,20 +184,21 @@
       '<span class="rk rk-low">後段（第 5–6 名）</span></div>';
   }
 
-  function deltaPillHTML(cur, prev, unit, lowerIsBetter, isPctVal) {
+  function deltaPillHTML(cur, prev, unit, lowerIsBetter, isPctVal, baseLabel) {
+    const base = baseLabel || "較去年同期";
     if (cur === null || prev === null || !isFinite(cur) || !isFinite(prev)) {
-      return '<span class="delta-pill is-flat">無去年同期</span>';
+      return '<span class="delta-pill is-flat">尚無去年同期可比較</span>';
     }
     const diff = cur - prev;
-    if (Math.abs(diff) < 1e-6) return '<span class="delta-pill is-flat">→ 持平</span>';
+    if (Math.abs(diff) < 1e-6) return `<span class="delta-pill is-flat">${esc(base)} → 持平</span>`;
     const isDown = diff < 0;
     const good = lowerIsBetter ? isDown : !isDown;
     const cls = good ? "is-good" : "is-bad";
     const arrow = isDown ? "↓" : "↑";
     const word = good ? "改善" : "惡化";
     const pct = prev !== 0 ? `（${fmtPctSigned((diff / Math.abs(prev)) * 100)}）` : "";
-    const diffTxt = isPctVal ? `${Math.abs(diff).toFixed(1)}%` : `${fmtInt(Math.abs(diff))} ${unit}`;
-    return `<span class="delta-pill ${cls}">${arrow} ${word} ${esc(diffTxt)}${esc(pct)}</span>`;
+    const diffTxt = isPctVal ? `${Math.abs(diff).toFixed(1)} 個百分點` : `${fmtInt(Math.abs(diff))} ${unit}`;
+    return `<span class="delta-pill ${cls}">${esc(base)} ${arrow} ${word} ${esc(diffTxt)}${esc(pct)}</span>`;
   }
 
   function getMetaFor(domainKey) {
@@ -1189,22 +1191,19 @@
         "</div></div>";
     }
 
-    // 兩欄：六都今年 1-X 月累計橫條圖 + 六都方塊地圖
-    html += `<div class="two-col">
-      <div class="card">
-        <div class="chart-head">
+    // 六都今年 1-X 月累計比較（橫條圖／方塊地圖切換，避免同數據重複並排）
+    html += `<div class="card">
+      <div class="chart-head">
+        <div>
           <h3 class="chart-title">六都 ${latestYear} 年 1–${latestMonth} 月累計（由少到多）</h3>
           <span class="chart-meta">${esc(metaLbl)}</span>
         </div>
-        <div class="chart-box" id="${domain}-rank-bar"></div>
-      </div>
-      <div class="card">
-        <div class="chart-head">
-          <h3 class="chart-title">六都方塊地圖（${latestYear} 年 1–${latestMonth} 月）</h3>
-          <span class="chart-meta">依地理位置排列，綠框為高雄</span>
+        <div class="seg-group" role="group" aria-label="檢視切換">
+          <button type="button" class="seg-btn" data-v6="bar" aria-pressed="${st.view6 === "bar"}">橫條圖</button>
+          <button type="button" class="seg-btn" data-v6="map" aria-pressed="${st.view6 === "map"}">六都方塊地圖</button>
         </div>
-        ${buildTileMapHTML(ranked, unit, true)}
       </div>
+      ${st.view6 === "map" ? buildTileMapHTML(ranked, unit, true) : `<div class="chart-box" id="${domain}-rank-bar"></div>`}
     </div>`;
 
     // 趨勢圖控制列（預設「高雄 vs 六都平均」，按鈕「展開六都」；白話切換「今年 1–X 月 vs 往年 1–X 月」）
@@ -1285,10 +1284,13 @@
 
     panel.innerHTML = html;
 
-    // 繪製六都橫條圖
-    drawHorizontalBars(document.getElementById(`${domain}-rank-bar`), {
-      items: ranked, unit, tooltipTitle: `${latestYear}年1–${latestMonth}月累計`, ariaLabel: `${st.metric}六都排名`
-    });
+    // 繪製六都橫條圖（僅於橫條圖模式繪製）
+    const rkBarEl = document.getElementById(`${domain}-rank-bar`);
+    if (rkBarEl) {
+      drawHorizontalBars(rkBarEl, {
+        items: ranked, unit, tooltipTitle: `${latestYear}年1–${latestMonth}月累計`, ariaLabel: `${st.metric}六都排名`
+      });
+    }
 
     // 準備趨勢圖與表格資料
     const selYears = years.filter(y => y >= st.startYear && y <= st.endYear);
@@ -1379,6 +1381,7 @@
     panel.querySelectorAll("[data-tmetric]").forEach(b => b.addEventListener("click", () => { st.metric = b.getAttribute("data-tmetric"); renderSeriesTab("traffic"); }));
     panel.querySelectorAll("[data-cmetric]").forEach(b => b.addEventListener("click", () => { st.metric = b.getAttribute("data-cmetric"); renderSeriesTab("crime"); }));
     panel.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { st.mode = b.getAttribute("data-mode"); renderSeriesTab(domain); }));
+    panel.querySelectorAll("[data-v6]").forEach(b => b.addEventListener("click", () => { st.view6 = b.getAttribute("data-v6"); renderSeriesTab(domain); }));
     const expBtn = document.getElementById(`${domain}-expand-btn`);
     if (expBtn) expBtn.addEventListener("click", () => { st.expandAll = !st.expandAll; renderSeriesTab(domain); });
     document.getElementById(`${domain}-start`).addEventListener("change", e => { st.startYear = Number(e.target.value); if (st.startYear > st.endYear) st.endYear = st.startYear; renderSeriesTab(domain); });
@@ -1422,7 +1425,7 @@
     // 2. 施工進度雙條圖（灰色＝預定、彩色＝實際）
     let dualHTML = '<div style="display:flex;flex-direction:column;gap:14px">';
     constructing.forEach(line => {
-      const diffTxt = line.diff_pct === null ? "—" : (line.diff_pct >= 0 ? `超前 ${line.diff_pct.toFixed(2)}%` : `落後 ${Math.abs(line.diff_pct).toFixed(2)}%`);
+      const diffTxt = line.diff_pct === null ? "—" : (line.diff_pct >= 0 ? `較預定進度 超前 ${line.diff_pct.toFixed(2)}%` : `較預定進度 落後 ${Math.abs(line.diff_pct).toFixed(2)}%`);
       const diffCls = line.diff_pct >= 0 ? "is-good" : "is-bad";
       dualHTML += `<div>
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:4px">
@@ -1645,9 +1648,15 @@
         </div>
       </div>
     </div>
-    <div class="two-col">
-      <div class="card"><div class="chart-head"><h3 class="chart-title">${fmtRange(sel.year, sel.months)} 六都比較（${catLbl}）</h3><span class="chart-meta">${esc(metaLbl)}</span></div><div class="chart-box" id="labor-c1"></div></div>
-      <div class="card"><div class="chart-head"><h3 class="chart-title">六都方塊地圖</h3><span class="chart-meta">綠框為高雄</span></div>${buildTileMapHTML(ranked, "人", true)}</div>
+    <div class="card">
+      <div class="chart-head">
+        <div><h3 class="chart-title">${fmtRange(sel.year, sel.months)} 六都比較（${catLbl}）</h3><span class="chart-meta">${esc(metaLbl)}</span></div>
+        <div class="seg-group" role="group">
+          <button type="button" class="seg-btn" data-lv6="bar" aria-pressed="${state.labor.view6 === "bar"}">橫條圖</button>
+          <button type="button" class="seg-btn" data-lv6="map" aria-pressed="${state.labor.view6 === "map"}">六都方塊地圖</button>
+        </div>
+      </div>
+      ${state.labor.view6 === "map" ? buildTileMapHTML(ranked, "人", true) : '<div class="chart-box" id="labor-c1"></div>'}
     </div>
     <div class="card"><div class="chart-head"><h3 class="chart-title">高雄市今年 1–${sel.months} 月 vs 往年 1–${sel.months} 月（${catLbl}）</h3><span class="chart-meta">${esc(metaLbl)}</span></div><div class="chart-box" id="labor-c2"></div></div>
     <details class="table-details"><summary>檢視職安明細資料表與下載 CSV</summary>
@@ -1657,7 +1666,8 @@
     ${buildFooterHTML([{ label: "職安統計", agency: "勞動部職業安全衛生署", url: "https://www.osha.gov.tw/48110/48417/198096/198099/lpsimplelist", freq: "每季更新", cutoff: fmtRange(sel.year, sel.months) }], false)}`;
 
     panel.innerHTML = html;
-    drawHorizontalBars(document.getElementById("labor-c1"), { items: ranked, unit: "人", tooltipTitle: `${fmtRange(sel.year, sel.months)}（${catLbl}）` });
+    const lc1 = document.getElementById("labor-c1");
+    if (lc1) drawHorizontalBars(lc1, { items: ranked, unit: "人", tooltipTitle: `${fmtRange(sel.year, sel.months)}（${catLbl}）` });
     const sameM = periods.filter(p => p.months === sel.months).sort((a, b) => a.year - b.year);
     drawSimpleBars(document.getElementById("labor-c2"), sameM.map(p => ({
       label: `${p.year}年`, value: p[cat] ? p[cat][KH] : null, color: p.key === sel.key ? cssVar("--city-kh") : cssVar("--bar-gray"), highlight: p.key === sel.key
@@ -1669,6 +1679,7 @@
 
     document.getElementById("labor-period").addEventListener("change", e => { state.labor.periodKey = e.target.value; renderLabor(); });
     panel.querySelectorAll("[data-lcat]").forEach(b => b.addEventListener("click", () => { state.labor.category = b.getAttribute("data-lcat"); renderLabor(); }));
+    panel.querySelectorAll("[data-lv6]").forEach(b => b.addEventListener("click", () => { state.labor.view6 = b.getAttribute("data-lv6"); renderLabor(); }));
     document.getElementById("labor-csv").addEventListener("click", () => downloadCSV(`職安死亡_${sel.key}.csv`, headers, rows));
   }
 
@@ -1695,16 +1706,22 @@
     ${failedBannerHTML("housing", fmtSnapshot(latestKey))}
     <div class="insight-line num t-housing">高雄截至 ${fmtSnapshot(latestKey)} 達成數（已完工＋興建中）<strong>${fmtInt(khSub["達成數"])} 戶</strong>，六都中 ${rankBadgeHTML(achR.find(r => r.city === KH))}；其中興建中 <strong>${fmtInt(khSub["興建中"])} 戶</strong>，六都 ${rankBadgeHTML(bdR.find(r => r.city === KH))}。</div>
     <div class="two-col">
-      <div class="card"><div class="chart-head"><h3 class="chart-title">六都社宅達成數（已完工＋興建中）</h3><span class="chart-meta">${esc(metaLbl)}</span></div>${leg}<div class="chart-box" id="house-c1"></div></div>
+      <div class="card">
+        <div class="chart-head">
+          <div><h3 class="chart-title">六都社宅達成數（已完工＋興建中）</h3><span class="chart-meta">${esc(metaLbl)}</span></div>
+          <div class="seg-group" role="group">
+            <button type="button" class="seg-btn" data-hv6="bar" aria-pressed="${state.housing.view6 === "bar"}">橫條圖</button>
+            <button type="button" class="seg-btn" data-hv6="map" aria-pressed="${state.housing.view6 === "map"}">六都方塊地圖</button>
+          </div>
+        </div>
+        ${state.housing.view6 === "map" ? buildTileMapHTML(achR, "戶", false) : `${leg}<div class="chart-box" id="house-c1"></div>`}
+      </div>
       <div class="card"><div class="chart-head"><h3 class="chart-title">高雄市：中央興辦 vs 地方興辦</h3><span class="chart-meta">${esc(metaLbl)}</span></div>${leg}<div class="chart-box" id="house-c2"></div>
         <p class="chart-note num">合計達成數 ${fmtInt(khSub["達成數"])} 戶（中央 ${fmtInt(khCen["達成數"])} 戶、地方 ${fmtInt(khLoc["達成數"])} 戶）；規劃中 ${fmtInt(khSub["規劃中"])} 戶。</p>
       </div>
     </div>
-    <div class="two-col">
-      <div class="card"><div class="chart-head"><h3 class="chart-title">六都達成數方塊地圖</h3><span class="chart-meta">綠框為高雄</span></div>${buildTileMapHTML(achR, "戶", false)}</div>
-      <div class="card"><div class="chart-head"><h3 class="chart-title">六都社宅達成數趨勢</h3><span class="chart-meta">${esc(metaLbl)}</span></div>
-        ${snaps.length > 1 ? '<div class="chart-box" id="house-trend"></div>' : '<div class="empty-box">趨勢圖會在累積第二個月官方快照後自動顯示。</div>'}
-      </div>
+    <div class="card"><div class="chart-head"><h3 class="chart-title">六都社宅達成數趨勢</h3><span class="chart-meta">${esc(metaLbl)}</span></div>
+      ${snaps.length > 1 ? '<div class="chart-box" id="house-trend"></div>' : '<div class="empty-box">趨勢圖會在累積第二個月官方快照後自動顯示。</div>'}
     </div>
     <details class="table-details"><summary>檢視社宅明細資料表與下載 CSV</summary>
       <div class="table-toolbar"><span class="section-sub">截至 ${fmtSnapshot(latestKey)} 六都明細（戶）</span><button type="button" class="btn" id="house-csv">下載 CSV</button></div>
@@ -1713,10 +1730,12 @@
     ${buildFooterHTML([{ label: "社宅進度", agency: "內政部不動產資訊平台", url: "https://pip.moi.gov.tw/Publicize/Info/B5010?mode=7", freq: "每月更新", cutoff: fmtSnapshot(latestKey) }], false)}`;
 
     panel.innerHTML = html;
-    drawStackedBars(document.getElementById("house-c1"), achR.map(r => {
+    const hc1 = document.getElementById("house-c1");
+    if (hc1) drawStackedBars(hc1, achR.map(r => {
       const b = snap[r.city]["小計"];
       return { label: r.city, isKH: r.city === KH, total: b["達成數"], plan: b["規劃中"], segments: [{ key: "既有", value: b["既有"], color: exC }, { key: "新完工", value: b["新完工"], color: nwC }, { key: "興建中", value: b["興建中"], color: bdC }] };
     }), "戶");
+    panel.querySelectorAll("[data-hv6]").forEach(b => b.addEventListener("click", () => { state.housing.view6 = b.getAttribute("data-hv6"); renderHousing(); }));
     drawStackedBars(document.getElementById("house-c2"), [
       { label: "中央興辦", isKH: false, total: khCen["達成數"], plan: khCen["規劃中"], segments: [{ key: "既有", value: khCen["既有"], color: exC }, { key: "新完工", value: khCen["新完工"], color: nwC }, { key: "興建中", value: khCen["興建中"], color: bdC }] },
       { label: "地方興辦", isKH: true, total: khLoc["達成數"], plan: khLoc["規劃中"], segments: [{ key: "既有", value: khLoc["既有"], color: exC }, { key: "新完工", value: khLoc["新完工"], color: nwC }, { key: "興建中", value: khLoc["興建中"], color: bdC }] }
@@ -1776,9 +1795,13 @@
   function renderEconomy() {
     const panel = document.getElementById("panel-economy");
     const inds = Object.values((AUTO.economy && AUTO.economy.indicators) || {});
-    const primaryIds = ["unemployment_rate", "labor_insured", "business_sales", "science_park_revenue"];
     const layers = ["民生", "產業", "門戶", "觀光"];
     const rankMode = state.economy.rankMode;
+    const baseLabelOf = ind => {
+      const p = parseYM(ind.latest);
+      if (!p) return "較去年同期";
+      return `較 ${p.year - 1} 年${p.month === 12 ? "" : p.month + "月"}同期`;
+    };
 
     let html = `<div class="section-head">
       <div class="section-title-wrap"><span class="topic-dot t-economy"></span><h2 class="section-title">經濟指標</h2></div>
@@ -1788,72 +1811,25 @@
       </div>
     </div>
     ${failedBannerHTML("economy", "尚未取得")}
-    ${rankLegendHTML()}
-    <div class="kpi-grid-4">`;
+    ${rankLegendHTML()}`;
 
-    primaryIds.forEach(id => {
-      const ind = inds.find(x => x.id === id);
-      if (!ind) return;
-      const st = computeEconStats(ind, rankMode);
-      const isPct = ind.unit === "%";
-      const badge = !st ? '<span class="rk rk-na">尚未取得</span>'
-        : st.single ? '<span class="rk rk-mid">園區／單一據點</span>'
-        : rankBadgeHTML(st.khR);
-      html += `<div class="card" style="margin-bottom:0">
-        <div class="chart-head"><h3 class="chart-title" style="font-size:0.95rem">${esc(ind.name)}</h3>${badge}</div>
-        <div class="${st ? "kpi-big num" : "econ-pending"}" style="margin:6px 0;font-size:${st ? "1.65rem" : "0.95rem"}">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</div>
-        ${st ? `<div class="kpi-meta-row" style="margin-bottom:6px">${deltaPillHTML(st.khVal, st.khPrev, ind.unit, st.lower, isPct)} ${dirIconHTML(st.lower)}</div>` : ""}
-        <div class="chart-meta">資料至 ${esc(ind.latest ? fmtYM(ind.latest) : "尚未取得")}｜${esc(ind.meta.frequency)}</div>
-        <div class="chart-note">來源：<a href="${esc(safeUrl(ind.meta.source_url))}" target="_blank" rel="noopener noreferrer">${esc(ind.meta.source_name)}</a></div>
-      </div>`;
-    });
-    html += "</div>";
-
-    // 半導體 S 廊帶專區
+    // 半導體 S 廊帶精簡導覽橫幅（不重複畫整組大卡片，直接連結紫線）
     const sInds = inds.filter(x => x.s_corridor);
     html += `<div class="s-corridor-box">
-      <div class="section-head" style="margin-bottom:8px">
-        <h3 class="section-title" style="font-size:1.08rem">半導體 S 廊帶專區</h3>
+      <div class="section-head" style="margin-bottom:6px">
+        <h3 class="section-title" style="font-size:1.05rem">半導體 S 廊帶重點指標</h3>
         <a class="btn" href="#traffic-purple" data-nav="traffic" data-scroll="traffic-purple">🚆 查看北高雄捷運紫線進度 →</a>
       </div>
-      <p class="chart-sub" style="margin-bottom:10px">聚焦科學園區營業額、新設公司動能與勞保投保人數，觀察北高雄產業聚落與就業成長。</p>
-      <div class="econ-row-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:0">
+      <div style="display:flex;flex-wrap:wrap;gap:8px 18px;font-size:0.9rem">
         ${sInds.map(ind => {
           const st = computeEconStats(ind, rankMode);
-          return `<div class="econ-card">
-            <div style="display:flex;justify-content:space-between;gap:6px"><span class="econ-name">${esc(ind.name)}</span>${st ? rankBadgeHTML(st.khR) : ""}</div>
-            <span class="${st ? "econ-val num" : "econ-pending"}">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</span>
-            ${st ? `<div>${deltaPillHTML(st.khVal, st.khPrev, ind.unit, st.lower, ind.unit === "%")}</div>` : ""}
-            <span class="chart-meta">${esc(ind.meta.source_name)}｜資料至 ${esc(ind.latest ? fmtYM(ind.latest) : "尚未取得")}</span>
-          </div>`;
+          return `<span><strong>${esc(ind.name)}：</strong><span class="num">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</span>${ind.latest ? `（${esc(fmtYM(ind.latest))}）` : ""}</span>`;
         }).join("")}
       </div>
     </div>`;
 
-    // 已取得實數之核心指標六都橫條圖比較（排除單一據點）＋三大科學園區對照
-    const populatedSix = inds.filter(x => !x.single_entity && x.latest && x.series && x.series[KH]);
-    const spInd = inds.find(x => x.id === "science_park_revenue" && x.extra && x.extra.parks);
-    if (populatedSix.length) {
-      html += `<div class="econ-layer-head"><h3 class="econ-layer-title">六都比較圖表（${rankMode === "yoy" ? "較去年同期變動率／成長率" : "最新期別總量"}）</h3><span class="section-sub">共 ${populatedSix.length} 項六都可比實數</span></div>
-      <div class="two-col">
-        ${populatedSix.map(ind => `<div class="card" style="margin-bottom:0">
-          <div class="chart-head">
-            <h4 class="chart-title">${esc(ind.name)}（${computeEconStats(ind, rankMode).useYoy ? "年增減率" : ind.unit}）</h4>
-            <span class="chart-meta">${esc(chartMetaLabel(fmtYM(ind.latest), ind.meta.frequency, ind.meta.source_name))}</span>
-          </div>
-          <div class="chart-box" id="econ-bar-${esc(ind.id)}"></div>
-        </div>`).join("")}
-        ${spInd ? `<div class="card" style="margin-bottom:0">
-          <div class="chart-head">
-            <h4 class="chart-title">三大科學園區營業額比較（${esc(fmtYM(spInd.latest))}，億元）</h4>
-            <span class="chart-meta">來源：國科會表 C-3</span>
-          </div>
-          <div class="chart-box" id="econ-bar-parks"></div>
-        </div>` : ""}
-      </div>`;
-    }
-
-    // 四層架構（民生／產業／門戶／觀光）
+    // 四層架構（每項指標僅出現一次：整合實數、明確比較基準與六都／三大園區比較圖表，不重複列印）
+    const chartTargets = [];
     layers.forEach(layer => {
       const items = inds.filter(x => x.layer === layer);
       const isSecondaryLayer = layer === "門戶";
@@ -1861,25 +1837,33 @@
         <h3 class="econ-layer-title">${esc(layer)}層${isSecondaryLayer ? "（次要參考：易受國際航運與外部景氣影響）" : ""}</h3>
         <span class="section-sub">共 ${items.length} 項｜排序基準：${rankMode === "yoy" ? "較去年同期成長率" : "總量"}</span>
       </div>
-      <div class="econ-row-grid">`;
+      <div class="two-col">`;
       items.forEach(ind => {
         const lower = ind.direction === "lower_better";
         const st = computeEconStats(ind, rankMode);
         const capInfo = (ind.id === "new_companies" && ind.extra && ind.extra.capital_100m && ind.latest && ind.extra.capital_100m[ind.latest])
           ? `核准資本額：${ind.extra.capital_100m[ind.latest][KH]} 億元`
           : "";
-        html += `<div class="econ-card${ind.secondary_note ? " is-secondary" : ""}">
-          <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start">
-            <span class="econ-name">${esc(ind.name)}</span>
-            ${st ? (st.single ? '<span class="rk rk-mid">單一據點</span>' : rankBadgeHTML(st.khR)) : dirIconHTML(lower)}
+        const hasSixBar = st && !st.single;
+        const hasParkBar = ind.id === "science_park_revenue" && ind.extra && ind.extra.parks;
+        if (hasSixBar) chartTargets.push({ type: "six", ind, st });
+        if (hasParkBar) chartTargets.push({ type: "parks", ind });
+
+        html += `<div class="card${ind.secondary_note ? " is-secondary" : ""}" style="margin-bottom:0;display:flex;flex-direction:column;gap:8px">
+          <div class="chart-head" style="margin-bottom:0">
+            <h4 class="chart-title">${esc(ind.name)}</h4>
+            ${st ? (st.single ? '<span class="rk rk-mid">單一據點／園區</span>' : rankBadgeHTML(st.khR)) : dirIconHTML(lower)}
           </div>
-          <div class="${st ? "econ-val num" : "econ-pending"}">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <span class="${st ? "kpi-big num" : "econ-pending"}" style="font-size:${st ? "1.6rem" : "0.95rem"}">${st ? esc(fmtEconVal(st.khVal, ind.unit)) : "尚未取得"}</span>
+            <span class="chart-meta">資料至 ${esc(ind.latest ? fmtYM(ind.latest) : "尚未取得")}｜${esc(ind.meta.frequency)}</span>
+          </div>
           ${capInfo ? `<div class="chart-meta num">${esc(capInfo)}</div>` : ""}
-          ${st ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${deltaPillHTML(st.khVal, st.khPrev, ind.unit, lower, ind.unit === "%")}</div>` : ""}
-          ${st && st.spark.length >= 2 ? `<div style="margin-top:2px">${buildSparklineSVG(st.spark, cssVar("--city-kh"))}</div>` : ""}
-          <div class="chart-meta">資料至 ${esc(ind.latest ? fmtYM(ind.latest) : "尚未取得")}｜${esc(ind.meta.frequency)}</div>
-          <div class="chart-note">${esc(ind.secondary_note || ind.meta.note)}</div>
-          <div class="chart-note">來源：<a href="${esc(safeUrl(ind.meta.source_url))}" target="_blank" rel="noopener noreferrer">${esc(ind.meta.source_name)}</a></div>
+          ${st ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${deltaPillHTML(st.khVal, st.khPrev, ind.unit, lower, ind.unit === "%", baseLabelOf(ind))} ${dirIconHTML(lower)}</div>` : ""}
+          ${hasSixBar ? `<div class="chart-box" id="econ-bar-${esc(ind.id)}"></div>` : ""}
+          ${hasParkBar ? `<div class="chart-box" id="econ-bar-parks"></div>` : ""}
+          ${!hasSixBar && !hasParkBar && st && st.spark.length >= 2 ? `<div style="margin-top:2px">${buildSparklineSVG(st.spark, cssVar("--city-kh"))}</div>` : ""}
+          <div class="chart-note" style="margin-top:auto">${esc(ind.secondary_note || ind.meta.note)}｜來源：<a href="${esc(safeUrl(ind.meta.source_url))}" target="_blank" rel="noopener noreferrer">${esc(ind.meta.source_name)}</a></div>
         </div>`;
       });
       html += "</div>";
@@ -1891,31 +1875,31 @@
     );
     panel.innerHTML = html;
 
-    populatedSix.forEach(ind => {
-      const box = document.getElementById("econ-bar-" + ind.id);
-      const st = computeEconStats(ind, rankMode);
-      if (box && st) {
-        drawHorizontalBars(box, {
-          items: st.activeRanked,
-          unit: st.useYoy ? "%" : ind.unit,
-          isPercent: st.useYoy || ind.unit === "%",
-          diverging: st.useYoy,
-          compact: true,
-          tooltipTitle: `${ind.name}（${fmtYM(ind.latest)}）`
-        });
+    chartTargets.forEach(t => {
+      if (t.type === "six") {
+        const box = document.getElementById("econ-bar-" + t.ind.id);
+        if (box) {
+          drawHorizontalBars(box, {
+            items: t.st.activeRanked,
+            unit: t.st.useYoy ? "%" : t.ind.unit,
+            isPercent: t.st.useYoy || t.ind.unit === "%",
+            diverging: t.st.useYoy,
+            compact: true,
+            tooltipTitle: `${t.ind.name}（${t.st.useYoy ? baseLabelOf(t.ind) : fmtYM(t.ind.latest)}）`
+          });
+        }
+      } else if (t.type === "parks") {
+        const pBox = document.getElementById("econ-bar-parks");
+        if (pBox) {
+          const pItems = Object.entries(t.ind.extra.parks).map(([pName, info]) => ({
+            city: pName.includes("南部") ? KH : pName.replace("科學園區", ""),
+            label: pName.replace("科學園區", ""),
+            value: info.values ? info.values[t.ind.latest] : null
+          })).sort((a, b) => (b.value || 0) - (a.value || 0));
+          drawHorizontalBars(pBox, { items: pItems, unit: "億元", compact: true, tooltipTitle: `${fmtYM(t.ind.latest)} 三大科學園區營業額` });
+        }
       }
     });
-    if (spInd) {
-      const pBox = document.getElementById("econ-bar-parks");
-      if (pBox) {
-        const pItems = Object.entries(spInd.extra.parks).map(([pName, info]) => ({
-          city: pName.includes("南部") ? KH : pName.replace("科學園區", ""),
-          label: pName.replace("科學園區", ""),
-          value: info.values ? info.values[spInd.latest] : null
-        })).sort((a, b) => (b.value || 0) - (a.value || 0));
-        drawHorizontalBars(pBox, { items: pItems, unit: "億元", compact: true, tooltipTitle: `${fmtYM(spInd.latest)} 科學園區營業額` });
-      }
-    }
 
     panel.querySelectorAll("[data-emode]").forEach(b => b.addEventListener("click", () => { state.economy.rankMode = b.getAttribute("data-emode"); renderEconomy(); }));
     bindNavLinks(panel);
@@ -1965,7 +1949,7 @@
         ${popCards.map(c => `<div class="econ-card">
           <div style="display:flex;justify-content:space-between;gap:6px"><span class="econ-name">${esc(c.key)}</span>${c.khR ? rankBadgeHTML(c.khR) : ""}</div>
           <span class="${typeof c.khVal === "number" ? "econ-val num" : "econ-pending"}">${typeof c.khVal === "number" ? (c.khVal > 0 && (c.key === "人口增減" || c.key === "淨遷入") ? "+" : "") + fmtInt(c.khVal) + " 人" : "尚未取得"}</span>
-          ${typeof c.khVal === "number" ? `<div>${deltaPillHTML(c.khVal, c.khPrev, "人", false)}</div>` : ""}
+          ${typeof c.khVal === "number" ? `<div>${deltaPillHTML(c.khVal, c.khPrev, "人", false, false, prevYM ? `較 ${fmtYM(prevYM)}` : "較去年同月")}</div>` : ""}
           ${c.spark.length >= 2 ? `<div>${buildSparklineSVG(c.spark, cssVar("--city-kh"))}</div>` : ""}
         </div>`).join("")}
       </div>
@@ -2055,16 +2039,19 @@
       html += `<div class="card">
         <div class="chart-head"><h3 class="chart-title">${esc(dom)}</h3><span class="chart-meta">共 ${grp.length} 項</span></div>
         <div class="edge-table-wrap"><table class="edge-table">
-          <thead><tr><th>指標名稱</th><th>高雄數值</th><th>六都名次</th><th>較去年同期</th><th>趨勢小圖</th></tr></thead>
+          <thead><tr><th>指標名稱</th><th>高雄數值</th><th>六都名次</th><th>比較變動（含基準）</th><th>趨勢小圖</th></tr></thead>
           <tbody>`;
       grp.forEach(it => {
         const isOpen = state.edge.openRow === it.id;
         const valStr = it.isPercent ? fmtPctSigned(it.khVal) : `${fmtInt(it.khVal)} ${it.unit}`;
+        const cmpCell = (it.isPercent && it.prevVal === 0)
+          ? `<span class="section-sub">${esc(it.period)}</span>`
+          : deltaPillHTML(it.khVal, it.prevVal, it.unit, it.lowerIsBetter, it.unit === "%", "較去年同期");
         html += `<tr class="edge-row${isOpen ? " is-open" : ""}" data-eid="${esc(it.id)}">
           <td><strong>${esc(it.title)}</strong> ${it.isLeading ? '<span class="rk rk-top" style="font-size:0.72rem;margin-left:4px">領先</span>' : ""}<div class="chart-meta">${esc(it.period)}</div></td>
           <td class="num"><strong>${esc(valStr)}</strong></td>
           <td>${rankBadgeHTML(it.rankItem)}</td>
-          <td>${it.isPercent ? '<span class="section-sub">本身為增減率</span>' : deltaPillHTML(it.khVal, it.prevVal, it.unit, it.lowerIsBetter)}</td>
+          <td>${cmpCell}</td>
           <td style="width:110px">${buildSparklineSVG(it.spark, cssVar("--city-kh"))}</td>
         </tr>`;
         if (isOpen) {
