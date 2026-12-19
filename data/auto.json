@@ -1195,7 +1195,7 @@
         "source_url": "https://roadsafety.tw/Dashboard/Custom?type=30日死亡人數",
         "frequency": "每月更新",
         "period_latest": "115-09",
-        "fetched_at": "2026-12-19T15:42:22+08:00",
+        "fetched_at": "2026-12-19T16:37:33+08:00",
         "note": "統計口徑為事故後 30 日內死亡人數；112 年後為初估值，與 A1 類（24 小時內）不可混用。",
         "status": "ok",
         "update_mode": "半自動"
@@ -1205,7 +1205,7 @@
         "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
         "frequency": "每月更新",
         "period_latest": "115-10",
-        "fetched_at": "2026-12-19T15:42:22+08:00",
+        "fetched_at": "2026-12-19T16:37:33+08:00",
         "note": "A1 類為事故當場或 24 小時內死亡人數，數字較 30 日內死亡少，兩者不可混用。",
         "status": "ok",
         "update_mode": "自動"
@@ -5361,7 +5361,7 @@
       "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
       "frequency": "每月更新",
       "period_latest": "115-10",
-      "fetched_at": "2026-12-19T15:42:22+08:00",
+      "fetched_at": "2026-12-19T16:37:33+08:00",
       "note": "113 年 9 月起警方計算方式改變（部分案類改為 1 被害人 1 發生數），前後不宜直接比較；重大刑案＝暴力犯罪＋重大竊盜；酒駕死亡為 30 日內死亡。",
       "status": "ok",
       "update_mode": "自動"
@@ -5681,7 +5681,7 @@
       "source_url": "https://www.osha.gov.tw/48110/48417/198096/198099/lpsimplelist",
       "frequency": "每季更新",
       "period_latest": "115-09",
-      "fetched_at": "2026-12-19T15:42:23+08:00",
+      "fetched_at": "2026-12-19T16:37:34+08:00",
       "note": "當年 1 月起累計值，尚待認定案件未列入。",
       "status": "ok",
       "update_mode": "半自動"
@@ -5935,7 +5935,7 @@
           "source_url": "https://www.stat.gov.tw/News.aspx?n=4003",
           "frequency": "每半年／每年更新",
           "period_latest": "115-06",
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "主計總處縣市別失業率（越低越好；06 月代表上半年、12 月代表全年）。",
           "status": "ok",
           "update_mode": "自動"
@@ -5994,7 +5994,7 @@
           "source_url": "https://data.gov.tw/dataset/100999",
           "frequency": "每月更新（按年集結）",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "各縣市勞工保險月底投保人數加總；六都排名預設採較去年同期成長率。",
           "status": "ok",
           "update_mode": "自動"
@@ -6053,7 +6053,7 @@
           "source_url": "https://data.gov.tw/dataset/100999",
           "frequency": "每月更新（按年集結）",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "依各業別投保人數加權計算之平均月投保薪資（受投保級距上限影響）。",
           "status": "ok",
           "update_mode": "自動"
@@ -6124,7 +6124,7 @@
           "source_url": "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11525/232214/006-平均每戶可支配所得按區域別分.csv",
           "frequency": "每年更新",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "家庭收支調查縣市別平均每戶可支配所得（每年 8 月發布前一年結果）。",
           "status": "ok",
           "update_mode": "自動"
@@ -6189,7 +6189,7 @@
           "source_url": "https://service.mof.gov.tw/public/Data/statistic/monthly/11510/23120_11510.ods",
           "frequency": "每月更新",
           "period_latest": "115-10",
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "當年 1 月起累計銷售額（新臺幣百萬元）；六都排名預設採較去年同期成長率。",
           "status": "ok",
           "update_mode": "自動"
@@ -6218,7 +6218,7 @@
           "source_url": "https://data.gcis.nat.gov.tw/",
           "frequency": "每月更新",
           "period_latest": null,
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "第二批待串接；目前維持 null（尚未取得）。",
           "status": "pending",
           "update_mode": "半自動"
@@ -6247,7 +6247,7 @@
           "source_url": "https://nstatdb.dgbas.gov.tw/dgbasAll/webMain.aspx?k=defjsp",
           "frequency": "每年更新",
           "period_latest": null,
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "第二批待串接；目前維持 null（尚未取得）。",
           "status": "pending",
           "update_mode": "半自動"
@@ -6276,7 +6276,7 @@
           "source_url": "https://wsts.nstc.gov.tw/STSWeb/SciencePark/ScienceParkReport.aspx",
           "frequency": "每雙月更新",
           "period_latest": null,
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "國科會常規雙月報表以南科整體公布，未拆列高雄與橋頭園區；第二批待串接。",
           "status": "pending",
           "update_mode": "半自動"
@@ -6305,7 +6305,7 @@
           "source_url": "https://www.twport.com.tw/",
           "frequency": "每月更新",
           "period_latest": null,
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "第二批待串接；目前維持 null（尚未取得）。",
           "status": "pending",
           "update_mode": "半自動"
@@ -6334,7 +6334,7 @@
           "source_url": "https://www.caa.gov.tw/article.aspx?a=175&lang=1",
           "frequency": "每月更新",
           "period_latest": null,
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "第二批待串接；目前維持 null（尚未取得）。",
           "status": "pending",
           "update_mode": "半自動"
@@ -6363,7 +6363,7 @@
           "source_url": "https://stat.taiwan.net.tw/",
           "frequency": "每月更新",
           "period_latest": null,
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "第二批待串接；目前維持 null（尚未取得）。",
           "status": "pending",
           "update_mode": "半自動"
@@ -6392,7 +6392,7 @@
           "source_url": "https://stat.taiwan.net.tw/scenicSpot",
           "frequency": "每月更新",
           "period_latest": null,
-          "fetched_at": "2026-12-19T16:17:48+08:00",
+          "fetched_at": "2026-12-19T16:37:37+08:00",
           "note": "第二批待串接；目前維持 null（尚未取得）。",
           "status": "pending",
           "update_mode": "半自動"
@@ -6404,7 +6404,7 @@
       "source_url": "https://data.gov.tw/",
       "frequency": "每月／每年（依指標）",
       "period_latest": "115-10",
-      "fetched_at": "2026-12-19T16:17:48+08:00",
+      "fetched_at": "2026-12-19T16:37:37+08:00",
       "note": "第一批 5 項核心經濟指標已自動取得官方數據（共 5/12 項有實數）；其餘維持 null 不估計。",
       "status": "partial",
       "update_mode": "自動／半自動"
@@ -6813,7 +6813,7 @@
         "source_url": "https://www.ris.gov.tw/app/portal/346",
         "frequency": "每月更新",
         "period_latest": "115-11",
-        "fetched_at": "2026-12-19T16:28:49+08:00",
+        "fetched_at": "2026-12-19T16:38:01+08:00",
         "note": "含現住人口數、人口增減、淨遷入與出生數；直接取自戶政司各縣市月報 ODS。",
         "status": "ok",
         "update_mode": "自動"
@@ -6844,7 +6844,7 @@
         "source_url": "https://airtw.moenv.gov.tw/",
         "frequency": "每月更新",
         "period_latest": null,
-        "fetched_at": "2026-12-19T16:28:49+08:00",
+        "fetched_at": "2026-12-19T16:38:01+08:00",
         "note": "PM2.5 年均值以歷年下降趨勢為主視覺；需設定 MOENV_API_KEY 啟用自動抓取。",
         "status": "pending",
         "update_mode": "半自動",
@@ -6856,7 +6856,7 @@
       "source_url": "https://www.ris.gov.tw/app/portal/346",
       "frequency": "每月更新",
       "period_latest": "115-11",
-      "fetched_at": "2026-12-19T16:28:49+08:00",
+      "fetched_at": "2026-12-19T16:38:01+08:00",
       "note": "人口數據已自動串接戶政司月報；環境數據待設定 MOENV_API_KEY。",
       "status": "partial",
       "update_mode": "自動／半自動"
