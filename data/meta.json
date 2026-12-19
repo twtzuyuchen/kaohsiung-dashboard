@@ -1,6 +1,6 @@
 {
   "updated_roc": "115年12月19日",
-  "built_at": "2026-12-19T21:14:04+08:00",
+  "built_at": "2026-12-19T21:15:35+08:00",
   "validation_passed": true,
   "anomalies_count": 0,
   "sources": {
@@ -10,7 +10,7 @@
         "source_url": "https://roadsafety.tw/Dashboard/Custom?type=30日死亡人數",
         "frequency": "每月更新",
         "period_latest": "115-09",
-        "fetched_at": "2026-12-19T12:20:06+08:00",
+        "fetched_at": "2026-12-19T21:14:41+08:00",
         "note": "統計口徑為事故後 30 日內死亡人數；112 年後為初估值，與 A1 類（24 小時內）不可混用。",
         "status": "ok",
         "update_mode": "半自動"
@@ -20,7 +20,7 @@
         "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
         "frequency": "每月更新",
         "period_latest": "115-10",
-        "fetched_at": "2026-12-19T12:20:06+08:00",
+        "fetched_at": "2026-12-19T21:14:41+08:00",
         "note": "A1 類為事故當場或 24 小時內死亡人數，數字較 30 日內死亡少，兩者不可混用。",
         "status": "ok",
         "update_mode": "自動"
@@ -31,7 +31,7 @@
       "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
       "frequency": "每月更新",
       "period_latest": "115-10",
-      "fetched_at": "2026-12-19T12:20:07+08:00",
+      "fetched_at": "2026-12-19T21:14:41+08:00",
       "note": "113 年 9 月起警方計算方式改變（部分案類改為 1 被害人 1 發生數），前後不宜直接比較；重大刑案＝暴力犯罪＋重大竊盜；酒駕死亡為 30 日內死亡。",
       "status": "ok",
       "update_mode": "自動"
@@ -41,7 +41,7 @@
       "source_url": "https://www.osha.gov.tw/48110/48417/198096/198099/lpsimplelist",
       "frequency": "每季更新",
       "period_latest": "115-09",
-      "fetched_at": "2026-12-19T12:20:07+08:00",
+      "fetched_at": "2026-12-19T21:14:42+08:00",
       "note": "當年 1 月起累計值，尚待認定案件未列入。",
       "status": "ok",
       "update_mode": "半自動"
@@ -51,17 +51,18 @@
       "source_url": "https://pip.moi.gov.tw/Publicize/Info/B5010?mode=7",
       "frequency": "每月更新",
       "period_latest": "115-11-30",
-      "fetched_at": "2026-12-19T12:20:07+08:00",
+      "fetched_at": "2026-12-19T21:14:46+08:00",
       "note": "達成數＝既有＋新完工＋興建中（已完工＋興建中），含中央與地方興辦；以月底為截止日。",
-      "status": "ok",
-      "update_mode": "自動"
+      "status": "failed",
+      "update_mode": "自動",
+      "error": "無法從社宅頁面解析截止日期"
     },
     "economy": {
       "source_name": "主計總處／勞動部／財政部／經濟部／國科會／港務公司／民航局／觀光署",
       "source_url": "https://data.gov.tw/",
       "frequency": "每月／每年（依指標）",
       "period_latest": "115-10",
-      "fetched_at": "2026-12-19T21:13:58+08:00",
+      "fetched_at": "2026-12-19T21:14:47+08:00",
       "note": "第一批 5 項核心經濟指標已自動取得官方數據（共 10/12 項有實數）；其餘維持 null 不估計。",
       "status": "partial",
       "update_mode": "自動／半自動"
@@ -71,7 +72,7 @@
       "source_url": "https://www.ris.gov.tw/app/portal/346",
       "frequency": "每月更新",
       "period_latest": "115-11",
-      "fetched_at": "2026-12-19T16:38:01+08:00",
+      "fetched_at": "2026-12-19T21:15:32+08:00",
       "note": "人口數據已自動串接戶政司月報；環境數據待設定 MOENV_API_KEY。",
       "status": "partial",
       "update_mode": "自動／半自動"
