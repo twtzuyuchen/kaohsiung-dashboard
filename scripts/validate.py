@@ -143,8 +143,9 @@ def check_monthly_series(
             if exc_reason:
                 continue
 
-            # 暴增 3 倍以上（小樣本安全下限：若中位數 < 5 則需同時 >= 20 才判異常）
-            if med > 0 and val >= med * 3.0 and (med >= 5.0 or val >= 20.0):
+            # 暴增檢查：一般指標 3 倍以上；觀光遊憩據點受春節與台灣燈會影響常見 3–4 倍季節性尖峰，門檻設 5 倍
+            spike_mult = 5.0 if metric == "主要觀光據點遊客人次" else 3.0
+            if med > 0 and val >= med * spike_mult and (med >= 5.0 or val >= 20.0):
                 anomalies.append({
                     "domain": domain,
                     "metric": metric,
@@ -152,7 +153,7 @@ def check_monthly_series(
                     "month": ym,
                     "value": val,
                     "median_12m": round(med, 2),
-                    "reason": f"單月數值 {val} 較前 12 個月中位數 {med:.1f} 暴增 {val / med:.2f} 倍（門檻 3 倍）",
+                    "reason": f"單月數值 {val} 較前 12 個月中位數 {med:.1f} 暴增 {val / med:.2f} 倍（門檻 {spike_mult:g} 倍）",
                 })
             # 驟降 70% 以上（<= 0.3 倍，僅在中位數 >= 5 時檢查避免小數字雜訊）
             elif med >= 5.0 and val <= med * 0.3:

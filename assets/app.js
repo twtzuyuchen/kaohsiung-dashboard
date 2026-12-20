@@ -166,10 +166,10 @@
     return out;
   }
 
-  /* 3 級名次標籤（前段 1–2 綠、中段 3–4 灰、後段 5–6 淺紅） */
+  /* 3 級名次標籤（前段 1–3 綠、中段 4 灰、後段 5–6 淺紅） */
   function rankBadgeHTML(item) {
     if (!item || item.rank === null) return '<span class="rk rk-na">尚未取得</span>';
-    const cls = item.rank <= 2 ? "rk-top" : (item.rank <= 4 ? "rk-mid" : "rk-low");
+    const cls = item.rank <= 3 ? "rk-top" : (item.rank === 4 ? "rk-mid" : "rk-low");
     return `<span class="rk ${cls}">第 ${item.rank} 名${item.tied ? "（並列）" : ""}</span>`;
   }
 
@@ -179,8 +179,8 @@
 
   function rankLegendHTML() {
     return '<div class="rk-legend"><span>六都名次：</span>' +
-      '<span class="rk rk-top">前段（第 1–2 名）</span>' +
-      '<span class="rk rk-mid">中段（第 3–4 名）</span>' +
+      '<span class="rk rk-top">前段（第 1–3 名）</span>' +
+      '<span class="rk rk-mid">中段（第 4 名）</span>' +
       '<span class="rk rk-low">後段（第 5–6 名）</span></div>';
   }
 
@@ -542,13 +542,13 @@
     const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "高雄歷年六都名次變化圖" });
     const gridCol = cssVar("--grid"), mtCol = cssVar("--text-muted"), khCol = cssVar("--city-kh"), txCol = cssVar("--text");
 
-    // 前段 1-2 名淡綠底帶
-    svg.appendChild(svgEl("rect", { x: padL, y: padT - 6, width: plotW, height: yOf(2) - padT + 14, rx: 4, fill: cssVar("--rk-top-bg"), opacity: 0.65 }));
+    // 前段 1-3 名淡綠底帶
+    svg.appendChild(svgEl("rect", { x: padL, y: padT - 6, width: plotW, height: yOf(3) - padT + 14, rx: 4, fill: cssVar("--rk-top-bg"), opacity: 0.65 }));
 
     for (let r = 1; r <= 6; r++) {
       const y = yOf(r);
       svg.appendChild(svgEl("line", { x1: padL, x2: padL + plotW, y1: y, y2: y, stroke: gridCol }));
-      const rl = svgEl("text", { x: padL - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: r <= 2 ? cssVar("--rk-top-tx") : mtCol, "font-weight": r <= 2 ? 700 : 400 });
+      const rl = svgEl("text", { x: padL - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: r <= 3 ? cssVar("--rk-top-tx") : mtCol, "font-weight": r <= 3 ? 700 : 400 });
       rl.textContent = `第 ${r} 名`;
       svg.appendChild(rl);
     }
@@ -916,11 +916,45 @@
       });
     }
 
-    // 計算是否符合「高雄領先項目」（沿用舊版規則：前 2 名、增減率須實際改善）
+    // 6b. 空氣品質（PM2.5 年均值、空品良好日數比例）
+    const envObj = AUTO.population_env && AUTO.population_env.environment;
+    if (envObj && envObj.latest && envObj.series) {
+      const eLat = envObj.latest;
+      const pmS = envObj.series["PM2.5年均值"];
+      if (pmS && pmS[KH] && typeof pmS[KH][eLat] === "number") {
+        const pmKeys = Object.keys(pmS[KH]).sort();
+        const prevKey = pmKeys.length >= 2 ? pmKeys[pmKeys.length - 2] : null;
+        const pmR = computeRanks(cities.map(c => ({ city: c, value: pmS[c] ? pmS[c][eLat] : null })), "asc");
+        const khPm = pmR.find(r => r.city === KH);
+        out.push({
+          id: "env_pm25", domain: "人口環境", title: "PM2.5 年均值", unit: "μg/m³", lowerIsBetter: true, isPercent: false,
+          khVal: khPm ? khPm.value : null, prevVal: prevKey ? pmS[KH][prevKey] : null,
+          rankItem: khPm, ranked: pmR, spark: pmKeys.map(k => pmS[KH][k]),
+          period: `至 ${fmtYM(eLat)}`, cutoff: fmtYM(eLat),
+          sourceName: "環境部空品監測網", freq: "每月更新", note: "各測站月報彙總均值（越低越好）"
+        });
+      }
+      const gdS = envObj.series["空品良好日數比例"];
+      if (gdS && gdS[KH] && typeof gdS[KH][eLat] === "number") {
+        const gdKeys = Object.keys(gdS[KH]).sort();
+        const prevKey = gdKeys.length >= 2 ? gdKeys[gdKeys.length - 2] : null;
+        const gdR = computeRanks(cities.map(c => ({ city: c, value: gdS[c] ? gdS[c][eLat] : null })), "desc");
+        const khGd = gdR.find(r => r.city === KH);
+        out.push({
+          id: "env_good_days", domain: "人口環境", title: "空品良好／普通日數比例", unit: "%", lowerIsBetter: false, isPercent: true,
+          khVal: khGd ? khGd.value : null, prevVal: prevKey ? gdS[KH][prevKey] : null,
+          rankItem: khGd, ranked: gdR, spark: gdKeys.map(k => gdS[KH][k]),
+          period: `至 ${fmtYM(eLat)}`, cutoff: fmtYM(eLat),
+          sourceName: "環境部空品監測網", freq: "每月更新", note: "AQI ≤ 100 日數占全年／當年比例（越高越好）"
+        });
+      }
+    }
+
+    // 計算是否符合「高雄領先項目」（六都前 3 名、增減率須實際改善）
     out.forEach(it => {
       const r = it.rankItem;
       const pctBad = it.isPercent && it.unit === "%" && it.prevVal === 0 && (it.lowerIsBetter ? it.khVal >= 0 : it.khVal <= 0);
-      it.isLeading = !!(r && r.rank !== null && r.rank <= 2 && !pctBad);
+      it.isLeading = !!(r && r.rank !== null && r.rank <= 3 && !pctBad);
       if (it.khVal !== null && it.prevVal !== null && !(it.isPercent && it.prevVal === 0)) {
         it.improved = it.lowerIsBetter ? (it.khVal < it.prevVal) : (it.khVal > it.prevVal);
       } else if (it.isPercent && it.khVal !== null && it.prevVal === 0) {
@@ -937,7 +971,7 @@
     const panel = document.getElementById("panel-overview");
     const allItems = buildAllScorecardItems();
     const totalN = allItems.length;
-    const top2Count = allItems.filter(it => it.rankItem && it.rankItem.rank !== null && it.rankItem.rank <= 2).length;
+    const top3Count = allItems.filter(it => it.rankItem && it.rankItem.rank !== null && it.rankItem.rank <= 3).length;
     const improvedCount = allItems.filter(it => it.improved === true).length;
 
     const cities = getCities();
@@ -1054,7 +1088,7 @@
     let html = `
       <div class="scorecard-banner">
         <p class="scorecard-headline num">
-          高雄施政成績單：共 <strong>${totalN}</strong> 項可比指標，高雄有 <strong>${top2Count}</strong> 項為六都前 2 名、<strong>${improvedCount}</strong> 項比去年同期改善。
+          高雄施政成績單：共 <strong>${totalN}</strong> 項可比指標，高雄有 <strong>${top3Count}</strong> 項為六都前 3 名、<strong>${improvedCount}</strong> 項比去年同期改善。
         </p>
         <div class="scorecard-pills">
           <a class="btn" href="#edge" data-nav="edge">查看完整成績單總表 →</a>
@@ -1252,7 +1286,7 @@
         <h3 class="chart-title">高雄市歷年六都名次變化（各年 1–${latestMonth} 月同期）</h3>
         <span class="chart-meta">${esc(metaLbl)}</span>
       </div>
-      <p class="chart-sub">越靠上方名次越前段（第 1 名為最少）；淺綠帶為前段（第 1–2 名）。</p>
+      <p class="chart-sub">越靠上方名次越前段（第 1 名為最少）；淺綠帶為前段（第 1–3 名）。</p>
       <div class="chart-box" id="${domain}-bump"></div>
     </div>`;
 
@@ -1486,15 +1520,24 @@
 
     // 5. 已營運路線運量
     const rd = rail.ridership || {};
+    const autoRail = AUTO.traffic && AUTO.traffic.rail_ridership;
+    const autoLines = (autoRail && autoRail.lines) || {};
+    const hasRailMonthly = Object.values(autoLines).some(m => m && Object.keys(m).length > 0);
+    const railLat = autoRail && autoRail.latest;
+    const lrtLatestVal = railLat && autoLines["環狀輕軌"] ? autoLines["環狀輕軌"][railLat] : null;
+    const redLatestVal = railLat && autoLines["紅線"] ? autoLines["紅線"][railLat] : null;
+    const orgLatestVal = railLat && autoLines["橘線"] ? autoLines["橘線"][railLat] : null;
+
     const riderHTML = `<div class="two-col">
       <div class="card" style="margin-bottom:0">
         <div class="chart-head"><h4 class="chart-title">環狀輕軌累計運量</h4><span class="chart-meta">截至 ${esc(fmtSnapshot(rd.lrt_cumulative_as_of))}</span></div>
         <div class="kpi-big num">${rd.lrt_cumulative_10k ? fmtInt(rd.lrt_cumulative_10k) : "—"}<span class="kpi-unit">萬人次</span></div>
         <p class="chart-note">114 年全年總運量：<strong>${rd.lrt_year_114_10k ? fmtInt(rd.lrt_year_114_10k) : "—"} 萬人次</strong>（全長 22.1 公里、38 站）。</p>
+        ${railLat ? `<div class="chart-note" style="margin-top:8px">最新單月（${esc(fmtYM(railLat))}）：${typeof redLatestVal === "number" ? `紅線 <strong>${fmtInt(redLatestVal)}</strong>、` : ""}${typeof orgLatestVal === "number" ? `橘線 <strong>${fmtInt(orgLatestVal)}</strong>、` : ""}${typeof lrtLatestVal === "number" ? `輕軌 <strong>${fmtInt(lrtLatestVal)}</strong> 人次` : ""}</div>` : ""}
       </div>
       <div class="card" style="margin-bottom:0">
-        <div class="chart-head"><h4 class="chart-title">紅線／橘線／輕軌逐月運量走勢</h4><span class="chart-meta">${esc(rd.frequency || "每月")}</span></div>
-        <div class="empty-box">逐月運量明細尚未取得（待串接高捷公司月報表 PDF 解析，不以估計值替代）。</div>
+        <div class="chart-head"><h4 class="chart-title">紅線／橘線／輕軌逐月運量走勢</h4><span class="chart-meta">${esc(railLat ? `資料至 ${fmtYM(railLat)}｜每月自動更新` : (rd.frequency || "每月"))}</span></div>
+        ${hasRailMonthly ? '<div class="chart-box" id="rail-ridership-chart"></div>' : '<div class="empty-box">逐月運量明細尚未取得（待串接高捷公司月報表 PDF 解析，不以估計值替代）。</div>'}
       </div>
     </div>`;
 
@@ -1567,6 +1610,33 @@
         panel.querySelectorAll("button[data-rail-id]").forEach(b => b.classList.toggle("is-active", b.getAttribute("data-rail-id") === id));
       });
     });
+
+    const chartEl = document.getElementById("rail-ridership-chart");
+    const autoRail = AUTO.traffic && AUTO.traffic.rail_ridership;
+    if (chartEl && autoRail && autoRail.lines) {
+      const lineDefs = [
+        { key: "紅線", color: "#d32f2f" },
+        { key: "橘線", color: "#f57c00" },
+        { key: "環狀輕軌", color: "#558b2f" }
+      ];
+      const allYMs = Array.from(new Set(
+        lineDefs.flatMap(ld => Object.keys(autoRail.lines[ld.key] || {}))
+      )).sort().slice(-24);
+      const series = lineDefs
+        .filter(ld => Object.keys(autoRail.lines[ld.key] || {}).length > 0)
+        .map(ld => ({
+          label: ld.key,
+          isKH: ld.key === "紅線" || ld.key === "環狀輕軌",
+          color: ld.color,
+          values: allYMs.map(ym => {
+            const v = autoRail.lines[ld.key] ? autoRail.lines[ld.key][ym] : null;
+            return typeof v === "number" ? v : null;
+          })
+        }));
+      if (allYMs.length >= 2 && series.length > 0) {
+        drawTrendLineChart(chartEl, { labels: allYMs, series, unit: "人次" });
+      }
+    }
   }
 
   /* 治安：槍擊案件子分頁 */
@@ -1971,10 +2041,42 @@
         <h3 class="chart-title">空氣品質：PM2.5 歷年下降趨勢（主視覺）與空品良好日數比例</h3>
         <span class="chart-meta">${esc(chartMetaLabel(env.latest ? fmtYM(env.latest) : "尚未取得", envMeta.frequency || "每月更新", envMeta.source_name || "環境部"))}</span>
       </div>
-      <div class="empty-box">
+      ${env.latest ? (() => {
+        const eLat = env.latest;
+        const pmS = (env.series && env.series["PM2.5年均值"]) || {};
+        const gdS = (env.series && env.series["空品良好日數比例"]) || {};
+        const pmKeys = Object.keys(pmS[KH] || {}).sort();
+        const gdKeys = Object.keys(gdS[KH] || {}).sort();
+        const pmPrevK = pmKeys.length >= 2 ? pmKeys[pmKeys.length - 2] : null;
+        const gdPrevK = gdKeys.length >= 2 ? gdKeys[gdKeys.length - 2] : null;
+        const pmR = computeRanks(cities.map(c => ({ city: c, value: pmS[c] ? pmS[c][eLat] : null })), "asc");
+        const gdR = computeRanks(cities.map(c => ({ city: c, value: gdS[c] ? gdS[c][eLat] : null })), "desc");
+        const khPmR = pmR.find(r => r.city === KH);
+        const khGdR = gdR.find(r => r.city === KH);
+        return `<div class="two-col" style="margin-bottom:14px">
+          <div class="econ-card">
+            <div style="display:flex;justify-content:space-between;gap:6px"><span class="econ-name">PM2.5 年均值（越低越好）</span>${rankBadgeHTML(khPmR)}</div>
+            <span class="econ-val num">${khPmR && khPmR.value !== null ? khPmR.value.toFixed(1) + " μg/m³" : "尚未取得"}</span>
+            <div>${deltaPillHTML(khPmR ? khPmR.value : null, pmPrevK ? pmS[KH][pmPrevK] : null, "μg/m³", true, false, pmPrevK ? `較 ${pmPrevK.slice(0, 3)} 年` : "較前一年")}</div>
+            <span class="econ-meta">最新期別：${esc(fmtYM(eLat))}（當年為累計均值）</span>
+          </div>
+          <div class="econ-card">
+            <div style="display:flex;justify-content:space-between;gap:6px"><span class="econ-name">空品良好／普通日數比例（AQI ≤ 100）</span>${rankBadgeHTML(khGdR)}</div>
+            <span class="econ-val num">${khGdR && khGdR.value !== null ? khGdR.value.toFixed(1) + "%" : "尚未取得"}</span>
+            <div>${deltaPillHTML(khGdR ? khGdR.value : null, gdPrevK ? gdS[KH][gdPrevK] : null, "個百分點", false, true, gdPrevK ? `較 ${gdPrevK.slice(0, 3)} 年` : "較前一年")}</div>
+            <span class="econ-meta">最新期別：${esc(fmtYM(eLat))}（越高越好）</span>
+          </div>
+        </div>
+        <h4 class="chart-title" style="font-size:0.95rem;margin-bottom:6px">高雄市 PM2.5 歷年下降趨勢（對照六都平均）</h4>
+        <div class="chart-box" id="env-pm25-trend" style="margin-bottom:16px"></div>
+        <div class="two-col" style="margin-bottom:0">
+          <div><h4 class="chart-title" style="font-size:0.95rem;margin-bottom:6px">六都 PM2.5 均值比較（${esc(fmtYM(eLat))}，越低越好）</h4><div class="chart-box" id="env-bar-pm25"></div></div>
+          <div><h4 class="chart-title" style="font-size:0.95rem;margin-bottom:6px">六都空品良好／普通日數比例（${esc(fmtYM(eLat))}，越高越好）</h4><div class="chart-box" id="env-bar-good"></div></div>
+        </div>`;
+      })() : `<div class="empty-box">
         PM2.5 年均值與空品良好日數比例目前<strong>尚未取得</strong>。<br>
-        ${envMeta.error ? `<span style="font-size:0.84rem">${esc(envMeta.error)}</span>` : "請於 GitHub Actions Secrets 設定 MOENV_API_KEY 後即可每月自動更新。"}
-      </div>
+        ${envMeta.error ? `<span style="font-size:0.84rem">${esc(envMeta.error)}</span>` : "來源暫時無法連線。"}
+      </div>`}
     </div>
     ${buildFooterHTML([
       { label: "人口統計", agency: "內政部戶政司", url: "https://www.ris.gov.tw/app/portal/346", freq: "每月更新", cutoff: lat ? fmtYM(lat) : "尚未取得" },
@@ -2013,6 +2115,29 @@
       document.getElementById("pop-table").innerHTML = `<table class="data-table"><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr class="${r[0] === KH ? "kh-row" : ""}">${r.map((v, i) => `<td>${i === 0 || i === 5 ? esc(v) : esc(fmtInt(Number(v)))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
       document.getElementById("pop-csv").addEventListener("click", () => downloadCSV(`六都人口統計_${lat}.csv`, headers, rows));
     }
+
+    if (env.latest && env.series) {
+      const eLat = env.latest;
+      const pmS = env.series["PM2.5年均值"] || {};
+      const gdS = env.series["空品良好日數比例"] || {};
+      const pmKeys = Object.keys(pmS[KH] || {}).sort();
+      const pmAvg = pmKeys.map(k => {
+        const vs = cities.map(c => pmS[c] ? pmS[c][k] : null).filter(v => typeof v === "number");
+        return vs.length === cities.length ? Number((vs.reduce((a, b) => a + b, 0) / vs.length).toFixed(1)) : null;
+      });
+      drawTrendLineChart(document.getElementById("env-pm25-trend"), {
+        labels: pmKeys.map(k => k.endsWith("-12") ? `${k.slice(0, 3)}年` : `${k.slice(0, 3)}年1-${Number(k.slice(4))}月`),
+        series: [
+          { label: "高雄市", isKH: true, color: cssVar("--city-kh"), values: pmKeys.map(k => pmS[KH][k]) },
+          { label: "六都平均", isAvg: true, color: cssVar("--axis"), values: pmAvg }
+        ],
+        unit: "μg/m³", fillGap: true
+      });
+      const pmR = computeRanks(cities.map(c => ({ city: c, value: pmS[c] ? pmS[c][eLat] : null })), "asc");
+      const gdR = computeRanks(cities.map(c => ({ city: c, value: gdS[c] ? gdS[c][eLat] : null })), "desc");
+      drawHorizontalBars(document.getElementById("env-bar-pm25"), { items: pmR, unit: "μg/m³", compact: true, tooltipTitle: `${fmtYM(eLat)} PM2.5 均值` });
+      drawHorizontalBars(document.getElementById("env-bar-good"), { items: gdR, unit: "%", compact: true, tooltipTitle: `${fmtYM(eLat)} 空品良好／普通日數比例` });
+    }
   }
 
   /* ---------------- 8. 高雄比較 (EDGE — 改版成績單總表，點列展開) ---------------- */
@@ -2027,10 +2152,10 @@
       <div class="section-title-wrap"><h2 class="section-title">高雄比較｜成績單總表</h2></div>
       <div class="seg-group" role="group">
         <button type="button" class="seg-btn" data-efilter="all" aria-pressed="${state.edge.filter === "all"}">全部項目（${items.length}）</button>
-        <button type="button" class="seg-btn" data-efilter="leading" aria-pressed="${state.edge.filter === "leading"}">領先項目：六都前 2 名（${leading.length}）</button>
+        <button type="button" class="seg-btn" data-efilter="leading" aria-pressed="${state.edge.filter === "leading"}">領先項目：六都前 3 名（${leading.length}）</button>
       </div>
     </div>
-    <div class="insight-line">納入規則沿用舊版：同一指標六都比較，高雄排前 2 名且增減率類為實際改善、最新期別無反轉，才列入領先項目。<strong>點選任一列可展開完整六都比較圖表。</strong></div>
+    <div class="insight-line">納入規則：同一指標六都比較，高雄排前 3 名且增減率類為實際改善、最新期別無反轉，即列入領先項目。<strong>點選任一列可展開完整六都比較圖表。</strong></div>
     ${rankLegendHTML()}`;
 
     domains.forEach(dom => {
@@ -2111,6 +2236,9 @@
     if (AUTO.traffic && AUTO.traffic.meta) {
       addRow("交通｜30 日內死亡人數", AUTO.traffic.meta[D30_NAME]);
       addRow("交通｜A1 死亡人數（24 小時內）", AUTO.traffic.meta[A1_NAME]);
+    }
+    if (AUTO.traffic && AUTO.traffic.rail_ridership && AUTO.traffic.rail_ridership.meta) {
+      addRow("交通｜營運中軌道月運量（紅線、橘線、輕軌）", AUTO.traffic.rail_ridership.meta);
     }
     if (META && META.sources && META.sources.rail) addRow("交通｜軌道建設進度與紫線", META.sources.rail);
     if (AUTO.crime && AUTO.crime.meta) addRow("治安｜刑案與酒駕死亡", AUTO.crime.meta);

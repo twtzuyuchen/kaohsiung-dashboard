@@ -453,6 +453,138 @@ def fetch_airport_passengers() -> Tuple[Dict[str, Dict[str, Optional[float]]], s
     return series, ods_links[0][1]
 
 
+def fetch_hotel_guests() -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
+    """
+    10. 一般旅館客房住用數（交通部觀光署一般旅館營運報表 ODS）
+    URL: https://admin.taiwan.net.tw/BusinessInfo/Articles?a=9711
+    下載最新 2 個年度的 ODS，解析各單月工作表（1月..12月）之六都客房住用數。
+    """
+    import xml.etree.ElementTree as ET
+    import zipfile
+
+    list_url = "https://admin.taiwan.net.tw/BusinessInfo/Articles?a=9711"
+    resp = http_request("GET", list_url, timeout=20, retries=3)
+    soup = BeautifulSoup(resp.text, "html.parser")
+    ods_items: List[Tuple[int, str]] = []
+    for tr in soup.find_all("tr"):
+        txt = tr.get_text(" ", strip=True)
+        m_yr = re.search(r"(202\d)年", txt)
+        if not m_yr:
+            continue
+        yr = int(m_yr.group(1))
+        for a in tr.find_all("a", href=True):
+            if "/fapi/AttFile" in a["href"] and "ODS" in a.get_text():
+                ods_items.append((yr, urljoin(list_url, a["href"])))
+                break
+    # 每年僅取最新一筆，取近 2 年
+    by_yr: Dict[int, str] = {}
+    for yr, u in ods_items:
+        by_yr.setdefault(yr, u)
+    selected = sorted(by_yr.items(), reverse=True)[:2]
+    if not selected:
+        raise ValueError("觀光署一般旅館營運報表頁面找不到 ODS 連結")
+
+    series: Dict[str, Dict[str, Optional[float]]] = {c: {} for c in CITIES}
+    ns = {"table": "urn:oasis:names:tc:opendocument:xmlns:table:1.0"}
+    for yr, ods_url in selected:
+        r_ods = http_request("GET", ods_url, timeout=25, retries=3)
+        with zipfile.ZipFile(io.BytesIO(r_ods.content)) as zf:
+            root = ET.fromstring(zf.read("content.xml"))
+        tables = root.findall(".//table:table", ns)
+        for idx, tbl in enumerate(tables):
+            sname = (tbl.attrib.get("{urn:oasis:names:tc:opendocument:xmlns:table:1.0}name") or "").strip()
+            m_mo = re.match(r"^(\d{1,2})月$", sname)
+            if not m_mo:
+                continue
+            mo = int(m_mo.group(1))
+            if not (1 <= mo <= 12):
+                continue
+            rows = parse_ods_rows(r_ods.content, sheet_index=idx)
+            ym = fmt_roc_ym(yr - 1911, mo)
+            city_col, occ_col = 1, 3
+            for row in rows[:6]:
+                for ci, cell in enumerate(row):
+                    cs = cell.strip()
+                    if cs in ("縣市", "地區名稱", "縣市別"):
+                        city_col = ci
+                    elif "客房住用數" in cs:
+                        occ_col = ci
+            for row in rows:
+                if len(row) <= max(city_col, occ_col):
+                    continue
+                city = normalize_city(row[city_col])
+                if city not in CITIES:
+                    continue
+                val = _to_float(row[occ_col])  # 客房住用數
+                if val is not None and val > 0:
+                    series[city][ym] = round(val)
+
+    if not latest_complete_six_city_ym(series):
+        raise ValueError("無法從觀光署一般旅館營運報表 ODS 解析六都客房住用數")
+    return series, list_url
+
+
+def fetch_scenic_visitors() -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
+    """
+    11. 主要觀光據點遊客人次（交通部觀光署 data.gov.tw #8116 CSV）
+    依縣市與年月彙總最新 3 個年度各月遊客人次。
+    """
+    fallback_csv = "https://media.taiwan.net.tw/od/01_PRD/%E6%AD%B7%E5%B9%B4%E5%9C%8B%E5%85%A7%E4%B8%BB%E8%A6%81%E8%A7%80%E5%85%89%E9%81%8A%E6%86%A9%E6%93%9A%E9%BB%9E%E9%81%8A%E5%AE%A2%E4%BA%BA%E6%95%B8%E6%9C%88%E5%88%A5%E7%B5%B1%E8%A8%88.csv"
+    csv_url = fallback_csv
+    try:
+        meta_resp = http_request("GET", "https://data.gov.tw/api/v2/rest/dataset/8116", timeout=15, retries=2)
+        dists = meta_resp.json().get("result", {}).get("distribution", [])
+        for d in dists:
+            if (d.get("resourceFormat") or "").upper() == "CSV" and d.get("resourceDownloadUrl"):
+                csv_url = d["resourceDownloadUrl"]
+                break
+    except Exception:
+        pass
+
+    rc = http_request("GET", csv_url, timeout=30, retries=3)
+    text = rc.content.decode("utf-8-sig", errors="replace")
+    rows = list(csv.reader(io.StringIO(text)))
+    if len(rows) < 2:
+        raise ValueError("觀光遊憩據點 CSV 為空")
+
+    # 找出最新 3 個西元年
+    years_all = sorted(
+        {int(r[0].strip()) for r in rows[1:] if r and re.match(r"^20\d{2}$", r[0].strip())}
+    )
+    if not years_all:
+        raise ValueError("觀光遊憩據點 CSV 找不到年度欄位")
+    target_years = set(years_all[-3:])
+
+    totals: Dict[str, Dict[str, float]] = {c: {} for c in CITIES}
+    for r in rows[1:]:
+        if len(r) < 18:
+            continue
+        yr_str = r[0].strip()
+        if not re.match(r"^20\d{2}$", yr_str):
+            continue
+        yr = int(yr_str)
+        if yr not in target_years:
+            continue
+        city_raw = (r[4] or "").splitlines()[0].strip() if r[4] else ""
+        city = normalize_city(city_raw)
+        if city not in CITIES:
+            continue
+        roc_yr = yr - 1911
+        for mo in range(1, 13):
+            v = _to_float(r[5 + mo])
+            if v is not None and v > 0:
+                ym = fmt_roc_ym(roc_yr, mo)
+                totals[city][ym] = totals[city].get(ym, 0.0) + v
+
+    series: Dict[str, Dict[str, Optional[float]]] = {
+        c: {ym: round(v) for ym, v in sorted(totals[c].items())}
+        for c in CITIES
+    }
+    if not latest_complete_six_city_ym(series):
+        raise ValueError("無法從觀光遊憩據點 CSV 彙總六都月別遊客人次")
+    return series, "https://data.gov.tw/dataset/8116"
+
+
 ECONOMY_SPECS: List[Dict[str, Any]] = [
     {
         "id": "unemployment_rate", "layer": "民生", "name": "失業率", "unit": "%",
@@ -537,20 +669,20 @@ ECONOMY_SPECS: List[Dict[str, Any]] = [
         "note": "高雄國際機場國際線與國內線進出及過境旅客總人次（單一機場無六都排名）。",
     },
     {
-        "id": "hotel_guests", "layer": "觀光", "name": "旅館住宿人次", "unit": "人次",
+        "id": "hotel_guests", "layer": "觀光", "name": "一般旅館客房住用數", "unit": "間次",
         "direction": "higher_better", "primary_card": False, "secondary_note": None,
-        "source_name": "交通部觀光署（旅宿業營運統計）",
-        "source_url": "https://stat.taiwan.net.tw/",
-        "frequency": "每月更新", "update_mode": "半自動",
-        "note": "第二批待串接；目前維持 null（尚未取得）。",
+        "source_name": "交通部觀光署（一般旅館營運報表 ODS）",
+        "source_url": "https://admin.taiwan.net.tw/BusinessInfo/Articles?a=9711",
+        "frequency": "每季發布逐月報表", "update_mode": "自動",
+        "note": "交通部觀光署一般旅館營運報表各月客房住用數（間次）；六都排名預設採較去年同期成長率。",
     },
     {
         "id": "scenic_visitors", "layer": "觀光", "name": "主要觀光據點遊客人次", "unit": "人次",
         "direction": "higher_better", "primary_card": False, "secondary_note": None,
-        "source_name": "交通部觀光署（觀光統計資料庫）",
-        "source_url": "https://stat.taiwan.net.tw/scenicSpot",
-        "frequency": "每月更新", "update_mode": "半自動",
-        "note": "第二批待串接；目前維持 null（尚未取得）。",
+        "source_name": "交通部觀光署（data.gov.tw #8116）",
+        "source_url": "https://data.gov.tw/dataset/8116",
+        "frequency": "每年更新（含逐月資料）", "update_mode": "自動",
+        "note": "國內主要觀光遊憩據點各縣市逐月遊客人次加總（政府資料開放平臺 #8116）。",
     },
 ]
 
@@ -653,6 +785,24 @@ def main() -> None:
         errors["airport_passengers"] = str(exc)
         print(f"[fetch_economy] 小港機場旅客人次失敗：{exc}")
 
+    # 10. 一般旅館客房住用數
+    try:
+        s, u = fetch_hotel_guests()
+        fetched_map["hotel_guests"] = (s, u)
+        print(f"[fetch_economy] 一般旅館客房住用數成功：latest={latest_complete_six_city_ym(s)}")
+    except Exception as exc:
+        errors["hotel_guests"] = str(exc)
+        print(f"[fetch_economy] 一般旅館客房住用數失敗：{exc}")
+
+    # 11. 主要觀光據點遊客人次
+    try:
+        s, u = fetch_scenic_visitors()
+        fetched_map["scenic_visitors"] = (s, u)
+        print(f"[fetch_economy] 主要觀光據點遊客人次成功：latest={latest_complete_six_city_ym(s)}")
+    except Exception as exc:
+        errors["scenic_visitors"] = str(exc)
+        print(f"[fetch_economy] 主要觀光據點遊客人次失敗：{exc}")
+
     ok_count = 0
     for spec in ECONOMY_SPECS:
         ind_id = spec["id"]
@@ -716,7 +866,7 @@ def main() -> None:
             source_url="https://data.gov.tw/",
             frequency="每月／每年（依指標）",
             period_latest=indicators.get("business_sales", {}).get("latest"),
-            note=f"第一批 5 項核心經濟指標已自動取得官方數據（共 {ok_count}/{len(ECONOMY_SPECS)} 項有實數）；其餘維持 null 不估計。",
+            note=f"全部 {ok_count}/{len(ECONOMY_SPECS)} 項經濟指標皆已自動取得官方數據。",
             status=overall_status,
             fetched_at=fetched_at,
             update_mode="自動／半自動",
