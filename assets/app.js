@@ -1791,8 +1791,26 @@
         <p class="chart-note num">合計達成數 ${fmtInt(khSub["達成數"])} 戶（中央 ${fmtInt(khCen["達成數"])} 戶、地方 ${fmtInt(khLoc["達成數"])} 戶）；規劃中 ${fmtInt(khSub["規劃中"])} 戶。</p>
       </div>
     </div>
-    <div class="card"><div class="chart-head"><h3 class="chart-title">六都社宅達成數趨勢</h3><span class="chart-meta">${esc(metaLbl)}</span></div>
-      ${snaps.length > 1 ? '<div class="chart-box" id="house-trend"></div>' : '<div class="empty-box">趨勢圖會在累積第二個月官方快照後自動顯示。</div>'}
+    <div class="two-col">
+      <div class="card"><div class="chart-head"><h3 class="chart-title">六都社宅達成數趨勢</h3><span class="chart-meta">${esc(metaLbl)}</span></div>
+        ${snaps.length > 1 ? '<div class="chart-box" id="house-trend"></div>' : '<div class="empty-box">趨勢圖會在累積第二個月官方快照後自動顯示。</div>'}
+      </div>
+      ${snaps.length > 1 ? (() => {
+        const firstK = snaps[0];
+        const netItems = computeRanks(cities.map(c => ({
+          city: c,
+          value: snap[c]["小計"]["達成數"] - AUTO.housing.snapshots[firstK][c]["小計"]["達成數"]
+        })), "desc");
+        const khNet = netItems.find(r => r.city === KH);
+        return `<div class="card">
+          <div class="chart-head">
+            <div><h3 class="chart-title">任期淨增加戶數（興辦數）比較</h3><span class="chart-meta">${esc(fmtSnapshot(firstK))} → ${esc(fmtSnapshot(latestKey))}</span></div>
+            ${rankBadgeHTML(khNet)}
+          </div>
+          <div class="chart-box" id="house-net-add"></div>
+          <p class="chart-note num">高雄同期間淨增加 <strong>+${fmtInt(khNet.value)} 戶</strong>（六都第 ${khNet.rank} 名）；截至 ${esc(fmtSnapshot(latestKey))} 累計總量 <strong>${fmtInt(khSub["達成數"])} 戶</strong>（六都第 ${achR.find(r => r.city === KH).rank} 名，含中央 ${fmtInt(khCen["達成數"])} 戶、地方 ${fmtInt(khLoc["達成數"])} 戶），興建中 <strong>${fmtInt(khSub["興建中"])} 戶</strong>（六都第 ${bdR.find(r => r.city === KH).rank} 名）。六都皆採國土署統一口徑（含中央與地方）。</p>
+        </div>`;
+      })() : ""}
     </div>
     <details class="table-details"><summary>檢視社宅明細資料表與下載 CSV</summary>
       <div class="table-toolbar"><span class="section-sub">截至 ${fmtSnapshot(latestKey)} 六都明細（戶）</span><button type="button" class="btn" id="house-csv">下載 CSV</button></div>
@@ -1830,6 +1848,20 @@
           }))
         ],
         unit: "戶"
+      });
+    }
+    const hNetEl = document.getElementById("house-net-add");
+    if (hNetEl && snaps.length > 1) {
+      const firstK = snaps[0];
+      const netItems = computeRanks(cities.map(c => ({
+        city: c,
+        value: snap[c]["小計"]["達成數"] - AUTO.housing.snapshots[firstK][c]["小計"]["達成數"]
+      })), "desc");
+      drawHorizontalBars(hNetEl, {
+        items: netItems,
+        unit: "戶",
+        compact: true,
+        tooltipTitle: `${fmtSnapshot(firstK)} → ${fmtSnapshot(latestKey)} 社宅淨增加戶數（興辦數）`
       });
     }
 
@@ -2262,7 +2294,7 @@
           if (typeof v === "number") hSeries[c][ym] = v;
         });
       });
-      pushMonthly("h_ach", "社宅", "社會住宅達成數（已完工＋興建中）", "戶", false, hSeries, "stock", "國土署歷年統一口徑快照");
+      pushMonthly("h_ach", "社宅", "社會住宅淨增加戶數（興辦數）", "戶", false, hSeries, "stock", "國土署統一口徑（既有＋新完工＋興建中，含中央與地方）");
     }
     if (AUTO.population_env && AUTO.population_env.population && AUTO.population_env.population.series) {
       pushMonthly("p_tot", "人口環境", "現住人口數", "人", false, AUTO.population_env.population.series["人口數"], "stock", "存量起訖比較");
@@ -2331,13 +2363,14 @@
       };
     }
 
-    // 存量／年度指標：比較期初 -> 期末變化
+    // 存量／年度指標：比較期初 -> 期末變化（社宅採「淨增加戶數」避免基期為 0 扭曲）
     const startByCity = {}, endByCity = {}, diffByCity = {};
+    const useAbsDiff = m.id === "h_ach" || m.unit === "%" || m.unit === "μg/m³";
     cities.forEach(c => {
       startByCity[c] = m.series[c][firstK];
       endByCity[c] = m.series[c][lastK];
       if (keys.length >= 2) {
-        if (m.unit === "%" || m.unit === "μg/m³") {
+        if (useAbsDiff) {
           diffByCity[c] = endByCity[c] - startByCity[c];
         } else if (startByCity[c] > 0) {
           diffByCity[c] = ((endByCity[c] - startByCity[c]) / startByCity[c]) * 100;
@@ -2355,7 +2388,7 @@
       ? computeRanks(cities.map(c => ({ city: c, value: diffByCity[c] })), m.lower ? "asc" : "desc")
       : [];
     const sixAvgProg = hasProg ? validDiffs.reduce((a, b) => a + b, 0) / validDiffs.length : null;
-    const progUnit = m.unit === "%" ? "個百分點" : (m.unit === "μg/m³" ? "μg/m³" : "%");
+    const progUnit = m.id === "h_ach" ? "戶" : (m.unit === "%" ? "個百分點" : (m.unit === "μg/m³" ? "μg/m³" : "%"));
     return {
       kind: "stock", keys, firstK, lastK, n: keys.length,
       khStart: startByCity[KH], khEnd: endByCity[KH],
@@ -2388,7 +2421,8 @@
       const good = lower ? isDown : !isDown;
       const arrow = isDown ? "▼" : "▲";
       const sign = val > 0 ? "+" : "";
-      return `<span class="delta-pill ${good ? "is-good" : "is-bad"}">${arrow} ${sign}${val.toFixed(1)}${esc(unit === "%" ? "%" : " " + unit)}</span>`;
+      const numStr = unit === "戶" ? fmtInt(Math.round(val)) : val.toFixed(1);
+      return `<span class="delta-pill ${good ? "is-good" : "is-bad"}">${arrow} ${sign}${numStr}${esc(unit === "%" ? "%" : " " + unit)}</span>`;
     };
 
     let html = `<div class="section-head">
@@ -2438,7 +2472,7 @@
             <td><strong>${esc(m.title)}</strong><div class="chart-meta">${esc(periodTxt)}${m.note ? "｜" + esc(m.note) : ""}</div></td>
             <td class="num">${khMain}</td>
             <td class="num">${fmtProg(ev.khProg, ev.progUnit, m.lower)}</td>
-            <td class="num">${ev.sixAvgProg !== null ? `${ev.sixAvgProg > 0 ? "+" : ""}${ev.sixAvgProg.toFixed(1)}${esc(ev.progUnit === "%" ? "%" : " " + ev.progUnit)}` : "—"}</td>
+            <td class="num">${ev.sixAvgProg !== null ? `${ev.sixAvgProg > 0 ? "+" : ""}${ev.progUnit === "戶" ? fmtInt(Math.round(ev.sixAvgProg)) : ev.sixAvgProg.toFixed(1)}${esc(ev.progUnit === "%" ? "%" : " " + ev.progUnit)}` : "—"}</td>
             <td>${ev.khProgR ? rankBadgeHTML(ev.khProgR) : (ev.khEndR ? rankBadgeHTML(ev.khEndR) : '<span class="rk rk-na">僅單期</span>')}</td>
           </tr>`;
           if (isOpen) {
