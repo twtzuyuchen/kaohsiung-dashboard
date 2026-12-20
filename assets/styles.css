@@ -490,14 +490,18 @@ a:hover { opacity: 0.85; }
 .delta-pill {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  padding: 2px 9px;
-  border-radius: 999px;
+  line-height: 1.35;
+  padding: 3px 9px;
+  border-radius: 10px;
   border: 1px solid var(--border);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  word-break: keep-all;
 }
 .delta-pill.is-good { background: var(--good-bg); border-color: var(--good-bd); color: var(--good-tx); }
 .delta-pill.is-bad { background: var(--bad-bg); border-color: var(--bad-bd); color: var(--bad-tx); }
@@ -1043,6 +1047,8 @@ select.ctrl {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+  overflow: hidden;
 }
 .econ-card.is-secondary { background: var(--surface-subtle); }
 .econ-name { font-weight: 700; font-size: 0.94rem; }
