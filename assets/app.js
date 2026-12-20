@@ -1865,7 +1865,7 @@
   function renderEconomy() {
     const panel = document.getElementById("panel-economy");
     const inds = Object.values((AUTO.economy && AUTO.economy.indicators) || {});
-    const layers = ["民生", "產業", "門戶", "觀光"];
+    const layers = ["民生", "產業", "門戶", "觀光", "農漁"];
     const rankMode = state.economy.rankMode;
     const baseLabelOf = ind => {
       const p = parseYM(ind.latest);

@@ -54,8 +54,10 @@ BLI_AREA_CODE = {
 }
 
 
-def _to_float(val: str) -> Optional[float]:
-    s = re.sub(r"[,\s%]", "", str(val or ""))
+def _to_float(val: Any) -> Optional[float]:
+    if val is None:
+        return None
+    s = re.sub(r"[,\s%]", "", str(val))
     if not s or s in ("-", "—", "…", "N/A", "null"):
         return None
     try:
@@ -585,6 +587,80 @@ def fetch_scenic_visitors() -> Tuple[Dict[str, Dict[str, Optional[float]]], str]
     return series, "https://data.gov.tw/dataset/8116"
 
 
+def fetch_moa_fishery_stat(
+    item_code: str, unit_id: str, scale: float = 1.0, decimals: int = 0
+) -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
+    """
+    12 & 13. 漁業生產值（CF0120 / UnitId=889）與漁業生產量（CF0110 / UnitId=888）
+    來源：農業部統計資料開放 API (agrstatUnit.aspx)，擷取近 6 年六都「總計」年度數據。
+    """
+    base_url = (
+        f"https://data.moa.gov.tw/service/opendata/agrstatUnit.aspx"
+        f"?item_code={item_code}&dimension_group_code_1=XX11&dimension_group_code_2=CF01"
+        f"&IsTransData=1&UnitId={unit_id}"
+    )
+    series: Dict[str, Dict[str, Optional[float]]] = {c: {} for c in CITIES}
+    for skip in range(0, 80000, 9999):
+        resp = http_request("GET", f"{base_url}&$top=9999&$skip={skip}", timeout=25, retries=3)
+        rows = resp.json()
+        if not rows:
+            break
+        for rec in rows:
+            if (rec.get("dname2") or "").strip() != "總計":
+                continue
+            city = normalize_city(rec.get("dname1") or "")
+            if city not in CITIES:
+                continue
+            yr_str = str(rec.get("year") or "").strip()
+            if not yr_str.isdigit():
+                continue
+            yr = int(yr_str)
+            if yr < 109:
+                continue
+            v = _to_float(rec.get("value"))
+            if v is not None and v >= 0:
+                scaled = v * scale
+                series[city][fmt_roc_ym(yr, 12)] = round(scaled, decimals) if decimals > 0 else round(scaled)
+
+    for c in CITIES:
+        series[c] = dict(sorted(series[c].items()))
+    if not latest_complete_six_city_ym(series):
+        raise ValueError(f"無法從農業部 API (UnitId={unit_id}) 解析六都漁業統計")
+    dataset_id = "87896" if unit_id == "889" else "87894"
+    return series, f"https://data.gov.tw/dataset/{dataset_id}"
+
+
+def fetch_farmland_area() -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
+    """
+    14. 農耕土地面積（農業部資料開放平臺 UnitId=TtusYV8k5Wz8）
+    彙總水稻、短期作、長期作與休閒農地之六都年度耕地總面積（公頃）。
+    """
+    api_url = "https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=TtusYV8k5Wz8"
+    resp = http_request("GET", api_url, timeout=25, retries=3)
+    rows = resp.json()
+    series: Dict[str, Dict[str, Optional[float]]] = {c: {} for c in CITIES}
+    for rec in rows:
+        city = normalize_city(rec.get("local") or "")
+        if city not in CITIES:
+            continue
+        yr_str = str(rec.get("year") or "").strip()
+        if not yr_str.isdigit():
+            continue
+        yr = int(yr_str)
+        if yr < 107:
+            continue
+        parts = [_to_float(rec.get(k)) for k in ("rice", "short_norice", "short_leisure", "long_farm", "long_leisure")]
+        tot = sum(p for p in parts if p is not None and p >= 0)
+        if tot > 0:
+            series[city][fmt_roc_ym(yr, 12)] = round(tot)
+
+    for c in CITIES:
+        series[c] = dict(sorted(series[c].items()))
+    if not latest_complete_six_city_ym(series):
+        raise ValueError("無法從農業部開放資料解析六都農耕土地面積")
+    return series, "https://data.moa.gov.tw/open_search.aspx?id=TtusYV8k5Wz8"
+
+
 ECONOMY_SPECS: List[Dict[str, Any]] = [
     {
         "id": "unemployment_rate", "layer": "民生", "name": "失業率", "unit": "%",
@@ -683,6 +759,30 @@ ECONOMY_SPECS: List[Dict[str, Any]] = [
         "source_url": "https://data.gov.tw/dataset/8116",
         "frequency": "每年更新（含逐月資料）", "update_mode": "自動",
         "note": "國內主要觀光遊憩據點各縣市逐月遊客人次加總（政府資料開放平臺 #8116）。",
+    },
+    {
+        "id": "fishery_value", "layer": "農漁", "name": "漁業生產值", "unit": "億元",
+        "direction": "higher_better", "primary_card": False, "secondary_note": None,
+        "source_name": "農業部漁業署（data.gov.tw #87896）",
+        "source_url": "https://data.gov.tw/dataset/87896",
+        "frequency": "每年更新", "update_mode": "自動",
+        "note": "各縣市遠洋、近海、沿岸及養殖漁業全年總產值（由千元換算為億元）。",
+    },
+    {
+        "id": "fishery_volume", "layer": "農漁", "name": "漁業生產量", "unit": "公噸",
+        "direction": "higher_better", "primary_card": False, "secondary_note": None,
+        "source_name": "農業部漁業署（data.gov.tw #87894）",
+        "source_url": "https://data.gov.tw/dataset/87894",
+        "frequency": "每年更新", "update_mode": "自動",
+        "note": "各縣市各類漁業全年總生產量（公噸）。",
+    },
+    {
+        "id": "farmland_area", "layer": "農漁", "name": "農耕土地面積", "unit": "公頃",
+        "direction": "higher_better", "primary_card": False, "secondary_note": None,
+        "source_name": "農業部（農業資料開放平臺）",
+        "source_url": "https://data.moa.gov.tw/open_search.aspx?id=TtusYV8k5Wz8",
+        "frequency": "每年更新", "update_mode": "自動",
+        "note": "各縣市水稻、短期作、長期作與休閒農地合計面積（公頃）。",
     },
 ]
 
@@ -802,6 +902,33 @@ def main() -> None:
     except Exception as exc:
         errors["scenic_visitors"] = str(exc)
         print(f"[fetch_economy] 主要觀光據點遊客人次失敗：{exc}")
+
+    # 12. 漁業生產值
+    try:
+        s, u = fetch_moa_fishery_stat("CF0120", "889", scale=1e-5, decimals=1)
+        fetched_map["fishery_value"] = (s, u)
+        print(f"[fetch_economy] 漁業生產值成功：latest={latest_complete_six_city_ym(s)}")
+    except Exception as exc:
+        errors["fishery_value"] = str(exc)
+        print(f"[fetch_economy] 漁業生產值失敗：{exc}")
+
+    # 13. 漁業生產量
+    try:
+        s, u = fetch_moa_fishery_stat("CF0110", "888", scale=1.0, decimals=0)
+        fetched_map["fishery_volume"] = (s, u)
+        print(f"[fetch_economy] 漁業生產量成功：latest={latest_complete_six_city_ym(s)}")
+    except Exception as exc:
+        errors["fishery_volume"] = str(exc)
+        print(f"[fetch_economy] 漁業生產量失敗：{exc}")
+
+    # 14. 農耕土地面積
+    try:
+        s, u = fetch_farmland_area()
+        fetched_map["farmland_area"] = (s, u)
+        print(f"[fetch_economy] 農耕土地面積成功：latest={latest_complete_six_city_ym(s)}")
+    except Exception as exc:
+        errors["farmland_area"] = str(exc)
+        print(f"[fetch_economy] 農耕土地面積失敗：{exc}")
 
     ok_count = 0
     for spec in ECONOMY_SPECS:
