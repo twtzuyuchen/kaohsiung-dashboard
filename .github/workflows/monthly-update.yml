@@ -2,8 +2,8 @@ name: Monthly Official Data Update & Deploy
 
 on:
   schedule:
-    # 每月 5 日與 20 日 台北時間凌晨 3:00（UTC 19:00 前一日）
-    - cron: "0 19 4,19 * *"
+    # 每月 12 日與 28 日 台北時間凌晨 3:00（UTC 前一日 19:00），對齊各機關月中與月底兩波發布高峰
+    - cron: "0 19 11,27 * *"
   workflow_dispatch:
 
 permissions:
