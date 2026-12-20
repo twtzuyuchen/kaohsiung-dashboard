@@ -152,49 +152,73 @@ def fetch_bli_labor_insurance() -> Tuple[Dict[str, Dict[str, Optional[float]]], 
     return insured, avg_wage, "https://data.gov.tw/dataset/100999"
 
 
-def fetch_unemployment_rate() -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
-    """主計總處人力資源調查（表 32 縣市別失業率，每半年公布於 2 月及 8 月統計月報）。"""
+def fetch_unemployment_rate(
+    existing_series: Optional[Dict[str, Dict[str, Optional[float]]]] = None,
+) -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
+    """主計總處人力資源調查（表 32 縣市別失業率，每半年公布於 2 月及 8 月統計月報；回溯至 107 年全年）。"""
     list_url = "https://www.stat.gov.tw/News.aspx?n=4003"
-    resp = http_request("GET", list_url, timeout=20, retries=3)
-    soup = BeautifulSoup(resp.text, "html.parser")
+    series: Dict[str, Dict[str, Optional[float]]] = copy.deepcopy(existing_series or {c: {} for c in CITIES})
+    for c in CITIES:
+        series.setdefault(c, {})
 
-    # 2 月發布前一年全年、8 月發布當年上半年（最多取近 6 筆含 table32.ods 之期別）
-    candidates: List[Tuple[str, str]] = []
-    for a in soup.find_all("a", href=True):
-        href = a["href"]
-        txt = a.get_text(" ", strip=True)
-        if "News_Content.aspx?n=4003" in href and re.search(r"11\d年(2|8)月", txt):
-            candidates.append((txt, urljoin(list_url, href)))
+    candidates: List[Tuple[str, str, str]] = []
+    seen_ym = set()
+    # 2 月發布前一年全年（YYYY-12）、8 月發布當年上半年（YYYY-06）
+    for pg in range(1, 7):
+        pg_url = f"{list_url}&page={pg}&PageSize=20"
+        resp = http_request("GET", pg_url, timeout=20, retries=2)
+        soup = BeautifulSoup(resp.text, "html.parser")
+        for a in soup.find_all("a", href=True):
+            href = a["href"]
+            txt = a.get_text(" ", strip=True)
+            m_t = re.search(r"(1(?:0[89]|1\d))年(2|8)月", txt)
+            if "News_Content.aspx?n=4003" in href and m_t:
+                pub_yr, pub_mo = int(m_t.group(1)), int(m_t.group(2))
+                est_ym = fmt_roc_ym(pub_yr - 1, 12) if pub_mo == 2 else fmt_roc_ym(pub_yr, 6)
+                if est_ym not in seen_ym:
+                    seen_ym.add(est_ym)
+                    candidates.append((est_ym, txt, urljoin(list_url, href)))
 
-    series: Dict[str, Dict[str, Optional[float]]] = {c: {} for c in CITIES}
-    for txt, page_url in candidates[:6]:
+    for idx, (est_ym, txt, page_url) in enumerate(candidates):
+        # 已有完整六都資料的舊期別直接沿用快取（僅最新 2 期固定重抓以反映修正）
+        already_ok = all(isinstance(series[c].get(est_ym), (int, float)) for c in CITIES)
+        if already_ok and idx >= 2:
+            continue
         try:
             pr = http_request("GET", page_url, timeout=20, retries=2)
-            m_ods = re.search(r"https://ws\.dgbas\.gov\.tw/[^\s\"'<>]+table32\.ods", pr.text)
-            if not m_ods:
-                continue
-            ods_resp = http_request("GET", m_ods.group(0), timeout=20, retries=2)
-            rows = parse_ods_rows(ods_resp.content)
-            # 判斷期間：例如「民國114年上半年」→ 114-06，「民國114年」→ 114-12
-            header_txt = " ".join(" ".join(r[:4]) for r in rows[:6])
-            m_p = re.search(r"民國\s*(\d{3})\s*年(上半年)?", header_txt)
-            if not m_p:
-                continue
-            ym = fmt_roc_ym(int(m_p.group(1)), 6 if m_p.group(2) else 12)
-            for row in rows:
-                if not row:
+            # 114 年起為 table32.ods，108–113 年為 table30.ods（人力資源調查重要指標—按縣市分）
+            ods_urls = []
+            for tnum in ("32", "30"):
+                m_ods = re.search(rf"https://ws\.dgbas\.gov\.tw/[^\s\"'<>]+table{tnum}\.ods", pr.text)
+                if m_ods:
+                    ods_urls.append(m_ods.group(0))
+            for ods_url in ods_urls:
+                ods_resp = http_request("GET", ods_url, timeout=20, retries=2)
+                rows = parse_ods_rows(ods_resp.content)
+                header_txt = " ".join(" ".join(r[:4]) for r in rows[:6])
+                if "按縣市分" not in header_txt and not any(normalize_city(r[0]) == "高雄市" for r in rows if r):
                     continue
-                city = normalize_city(row[0])
-                if city not in CITIES:
-                    continue
-                # 最後一個有效數字即為失業率 (%)
-                nums = [_to_float(c) for c in row[1:]]
-                nums = [n for n in nums if n is not None]
-                if nums and 0.5 <= nums[-1] <= 15.0:
-                    series[city][ym] = round(nums[-1], 2)
+                m_p = re.search(r"民國\s*(\d{3})\s*年(上半年)?", header_txt)
+                ym = fmt_roc_ym(int(m_p.group(1)), 6 if m_p.group(2) else 12) if m_p else est_ym
+                got = 0
+                for row in rows:
+                    if not row:
+                        continue
+                    city = normalize_city(row[0])
+                    if city not in CITIES:
+                        continue
+                    nums = [_to_float(c) for c in row[1:]]
+                    nums = [n for n in nums if n is not None]
+                    if nums and 0.5 <= nums[-1] <= 15.0:
+                        series[city][ym] = round(nums[-1], 2)
+                        got += 1
+                if got == len(CITIES):
+                    break
         except Exception:
             continue
 
+    for c in CITIES:
+        series[c] = dict(sorted(series[c].items()))
     return series, list_url
 
 
@@ -817,7 +841,7 @@ def main() -> None:
 
     # 3. 失業率
     try:
-        s, u = fetch_unemployment_rate()
+        s, u = fetch_unemployment_rate((indicators.get("unemployment_rate") or {}).get("series") or {})
         fetched_map["unemployment_rate"] = (s, u)
         print(f"[fetch_economy] 失業率成功：latest={latest_complete_six_city_ym(s)}")
     except Exception as exc:

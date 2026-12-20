@@ -2306,6 +2306,11 @@
     const econList = Object.values((AUTO.economy && AUTO.economy.indicators) || {});
     econList.forEach(ind => {
       if (ind.single_entity || !ind.series) return;
+      // 排除僅有單月或極短期快照（如工廠清冊、新設公司僅 1–2 個月）的指標，避免切換任期時數字不變造成誤解
+      const khKeys = Object.keys(ind.series[KH] || {}).sort();
+      if (khKeys.length < 3) return;
+      const y0 = parseYM(khKeys[0]), y1 = parseYM(khKeys[khKeys.length - 1]);
+      if (!y0 || !y1 || (y1.year - y0.year) < 1) return;
       const isFlow = ind.id === "hotel_guests" || ind.id === "scenic_visitors";
       const note = (ind.id === "hotel_guests" || ind.id === "scenic_visitors") ? "期間含 COVID-19 疫情衝擊" : "";
       pushMonthly("ec_" + ind.id, "經濟農漁", ind.name, ind.unit, ind.direction === "lower_better", ind.series, isFlow ? "flow" : "stock", note);
@@ -2433,7 +2438,7 @@
       </div>
     </div>
     <div class="insight-line" style="font-size:0.9rem">
-      <strong>客觀比較原則：</strong>所有數據皆動態切自官方歷史序列（2019 年起），依各指標在該任期內的<strong>實際最早與最晚公布期別</strong>計算；因各任期長短不同，流量型月別指標以<strong>月均值</strong>比較、存量／年度指標以<strong>期初→期末變化</strong>比較，並並列「同期間六都平均變化」以剝離外部景氣與疫情影響。
+      <strong>客觀比較原則：</strong>所有數據皆動態切自官方歷史序列（107/108 年起），依各指標在該任期內的<strong>實際最早與最晚公布期別</strong>計算；僅納入具備跨年度歷史之指標（排除僅有當月快照的工廠登記與近 2 月新設公司）。因各任期長短不同，流量型月別指標以<strong>月均值</strong>比較、存量／年度指標以<strong>期初→期末變化</strong>比較，並並列「同期間六都平均變化」以剝離外部景氣與疫情影響。
     </div>`;
 
     if (mode === "single") {
