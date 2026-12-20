@@ -108,10 +108,15 @@ def fetch_rail_ridership(existing_rail: Dict[str, Any]) -> Tuple[Dict[str, Any],
                         seen_ym.add(ym)
                         month_links.append((ym, urljoin(page_url, a["href"])))
 
-        # 取近 24 個月
+        # 取近 24 個月（若快取之紅線月運量 < 1,000,000 視為異常單日值，重抓）
         month_links.sort(key=lambda x: x[0], reverse=True)
         for ym, detail_url in month_links[:24]:
-            if isinstance(lines["紅線"].get(ym), int) and isinstance(lines["橘線"].get(ym), int):
+            if (
+                isinstance(lines["紅線"].get(ym), int)
+                and isinstance(lines["橘線"].get(ym), int)
+                and lines["紅線"][ym] >= 1_000_000
+                and lines["橘線"][ym] >= 300_000
+            ):
                 continue
             r_det = http_request("GET", detail_url, timeout=15, retries=2)
             sp_det = BeautifulSoup(r_det.text, "html.parser")
@@ -123,22 +128,23 @@ def fetch_rail_ridership(existing_rail: Dict[str, Any]) -> Tuple[Dict[str, Any],
             txt = _extract_pdf_text(r_pdf.content)
             if not txt:
                 continue
-            # 尋找「總計」後的 3 個大數字（紅線、橘線、總運量）
-            m_tot = re.search(r"總\s*計\s*([\d,]{5,})\s+([\d,]{5,})\s+([\d,]{5,})", txt)
-            if not m_tot:
-                # 備援：有些 PDF 將「總計」置於最後，先出現 3 個合計數字
-                triples = re.findall(r"([\d,]{6,})\s+([\d,]{6,})\s+([\d,]{6,})", txt)
-                for a_s, b_s, c_s in triples:
-                    a_v, b_v, c_v = _to_int(a_s), _to_int(b_s), _to_int(c_s)
-                    if a_v and b_v and c_v and abs((a_v + b_v) - c_v) <= 5 and a_v > b_v:
-                        lines["紅線"][ym] = a_v
-                        lines["橘線"][ym] = b_v
-                        break
-            else:
+            # 尋找「總計」後的 3 個大數字，或所有滿足 a + b == c 的三元組中總和最大者（即整月總計）
+            m_tot = re.search(r"總\s*計\s*([\d,]{7,})\s+([\d,]{7,})\s+([\d,]{7,})", txt)
+            if m_tot:
                 a_v, b_v = _to_int(m_tot.group(1)), _to_int(m_tot.group(2))
-                if a_v and b_v:
+                if a_v and b_v and a_v >= 1_000_000:
                     lines["紅線"][ym] = a_v
                     lines["橘線"][ym] = b_v
+                    continue
+            best_pair: Optional[Tuple[int, int, int]] = None
+            for a_s, b_s, c_s in re.findall(r"([\d,]{6,})\s+([\d,]{6,})\s+([\d,]{6,})", txt):
+                a_v, b_v, c_v = _to_int(a_s), _to_int(b_s), _to_int(c_s)
+                if a_v and b_v and c_v and abs((a_v + b_v) - c_v) <= 5 and a_v > b_v and c_v >= 2_000_000:
+                    if best_pair is None or c_v > best_pair[2]:
+                        best_pair = (a_v, b_v, c_v)
+            if best_pair:
+                lines["紅線"][ym] = best_pair[0]
+                lines["橘線"][ym] = best_pair[1]
     except Exception as exc:
         errors.append(f"高捷紅橘線 PDF 失敗: {exc}")
 
