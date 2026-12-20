@@ -1195,7 +1195,7 @@
         "source_url": "https://roadsafety.tw/Dashboard/Custom?type=30日死亡人數",
         "frequency": "每月更新",
         "period_latest": "115-09",
-        "fetched_at": "2026-12-20T10:28:45+08:00",
+        "fetched_at": "2026-12-20T10:36:07+08:00",
         "note": "統計口徑為事故後 30 日內死亡人數；112 年後為初估值，與 A1 類（24 小時內）不可混用。",
         "status": "ok",
         "update_mode": "半自動"
@@ -1205,7 +1205,7 @@
         "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
         "frequency": "每月更新",
         "period_latest": "115-10",
-        "fetched_at": "2026-12-20T10:28:45+08:00",
+        "fetched_at": "2026-12-20T10:36:07+08:00",
         "note": "A1 類為事故當場或 24 小時內死亡人數，數字較 30 日內死亡少，兩者不可混用。",
         "status": "ok",
         "update_mode": "自動"
@@ -1282,11 +1282,11 @@
         "source_url": "https://corp.krtc.com.tw/News/statistics",
         "frequency": "每月更新",
         "period_latest": "115-11",
-        "fetched_at": "2026-12-20T10:29:52+08:00",
+        "fetched_at": "2026-12-20T10:37:15+08:00",
         "note": "紅線與橘線取自高雄捷運公司每月運量統計表 PDF；環狀輕軌取自高雄市政府開放資料 JSON。",
         "status": "ok",
         "update_mode": "自動",
-        "error": "輕軌 JSON 失敗: HTTP GET https://data.kcg.gov.tw/Json/Get/72e2e1e1-ede1-4fc7-a551-b91113154120 failed after 3 retries: HTTPSConnectionPool(host='data.kcg.gov.tw', port=443): Max retries exceeded with url: /Json/Get/72e2e1e1-ede1-4fc7-a551-b91113154120 (Caused by ConnectTimeoutError(<HTTPSConnection(host='data.kcg.gov.tw', port=443) at 0x7f3dab498fd0>, 'Connection to data.kcg.gov.tw timed out. (connect timeout=20)'))"
+        "error": "輕軌 JSON 失敗: HTTP GET https://data.kcg.gov.tw/Json/Get/72e2e1e1-ede1-4fc7-a551-b91113154120 failed after 3 retries: HTTPSConnectionPool(host='data.kcg.gov.tw', port=443): Max retries exceeded with url: /Json/Get/72e2e1e1-ede1-4fc7-a551-b91113154120 (Caused by ConnectTimeoutError(<HTTPSConnection(host='data.kcg.gov.tw', port=443) at 0x7f13cf898f50>, 'Connection to data.kcg.gov.tw timed out. (connect timeout=20)'))"
       }
     }
   },
@@ -5439,7 +5439,7 @@
       "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
       "frequency": "每月更新",
       "period_latest": "115-10",
-      "fetched_at": "2026-12-20T10:29:52+08:00",
+      "fetched_at": "2026-12-20T10:37:15+08:00",
       "note": "113 年 9 月起警方計算方式改變（部分案類改為 1 被害人 1 發生數），前後不宜直接比較；重大刑案＝暴力犯罪＋重大竊盜；酒駕死亡為 30 日內死亡。",
       "status": "ok",
       "update_mode": "自動"
@@ -5759,7 +5759,7 @@
       "source_url": "https://www.osha.gov.tw/48110/48417/198096/198099/lpsimplelist",
       "frequency": "每季更新",
       "period_latest": "115-09",
-      "fetched_at": "2026-12-20T10:29:53+08:00",
+      "fetched_at": "2026-12-20T10:37:16+08:00",
       "note": "當年 1 月起累計值，尚待認定案件未列入。",
       "status": "ok",
       "update_mode": "半自動"
@@ -6015,7 +6015,7 @@
           "source_url": "https://www.stat.gov.tw/News.aspx?n=4003",
           "frequency": "每半年／每年更新",
           "period_latest": "115-06",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "主計總處縣市別失業率（越低越好；06 月代表上半年、12 月代表全年）。",
           "status": "ok",
           "update_mode": "自動"
@@ -6076,7 +6076,7 @@
           "source_url": "https://data.gov.tw/dataset/100999",
           "frequency": "每月更新（按年集結）",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "各縣市勞工保險月底投保人數加總；六都排名預設採較去年同期成長率。",
           "status": "ok",
           "update_mode": "自動"
@@ -6137,7 +6137,7 @@
           "source_url": "https://data.gov.tw/dataset/100999",
           "frequency": "每月更新（按年集結）",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "依各業別投保人數加權計算之平均月投保薪資（受投保級距上限影響）。",
           "status": "ok",
           "update_mode": "自動"
@@ -6210,7 +6210,7 @@
           "source_url": "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11525/232214/006-平均每戶可支配所得按區域別分.csv",
           "frequency": "每年更新",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "家庭收支調查縣市別平均每戶可支配所得（每年 8 月發布前一年結果）。",
           "status": "ok",
           "update_mode": "自動"
@@ -6226,58 +6226,52 @@
         "s_corridor": false,
         "single_entity": false,
         "secondary_note": null,
-        "latest": "115-10",
+        "latest": "114-09",
         "series": {
           "新北市": {
-            "111-10": 4162405,
-            "112-10": 4125489,
-            "113-10": 4759571,
-            "114-10": 5052229,
-            "115-10": 6516117
+            "111-09": 4085248,
+            "112-09": 4039980,
+            "113-09": 4655431,
+            "114-09": 4951644
           },
           "臺北市": {
-            "111-10": 10688809,
-            "112-10": 10674982,
-            "113-10": 11515514,
-            "114-10": 12119388,
-            "115-10": 14400453
+            "111-09": 10502884,
+            "112-09": 10521745,
+            "113-09": 11364353,
+            "114-09": 11943553
           },
           "桃園市": {
-            "111-10": 3472514,
-            "112-10": 3486857,
-            "113-10": 3962464,
-            "114-10": 4303638,
-            "115-10": 5439570
+            "111-09": 3407664,
+            "112-09": 3417790,
+            "113-09": 3866485,
+            "114-09": 4213417
           },
           "臺中市": {
-            "111-10": 3523722,
-            "112-10": 3407106,
-            "113-10": 3676455,
-            "114-10": 3780594,
-            "115-10": 4174365
+            "111-09": 3484688,
+            "112-09": 3372946,
+            "113-09": 3643580,
+            "114-09": 3747693
           },
           "臺南市": {
-            "111-10": 1910372,
-            "112-10": 1830420,
-            "113-10": 1965114,
-            "114-10": 2019576,
-            "115-10": 2181325
+            "111-09": 1875240,
+            "112-09": 1799855,
+            "113-09": 1932563,
+            "114-09": 1988791
           },
           "高雄市": {
-            "111-10": 3920759,
-            "112-10": 3635323,
-            "113-10": 3976912,
-            "114-10": 3880711,
-            "115-10": 4136016
+            "111-09": 3846505,
+            "112-09": 3569657,
+            "113-09": 3914456,
+            "114-09": 3816415
           }
         },
         "extra": null,
         "meta": {
           "source_name": "財政部 財政統計月報（表 3-12）",
-          "source_url": "https://service.mof.gov.tw/public/Data/statistic/monthly/11510/23120_11510.ods",
+          "source_url": "https://service.mof.gov.tw/public/Data/statistic/monthly/11509/23120_11509.ods",
           "frequency": "每月更新",
-          "period_latest": "115-10",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "period_latest": "114-09",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "當年 1 月起累計銷售額（新臺幣百萬元）；六都排名預設採較去年同期成長率。",
           "status": "ok",
           "update_mode": "自動"
@@ -6345,7 +6339,7 @@
           "source_url": "https://data.gov.tw/dataset/6047",
           "frequency": "每月更新",
           "period_latest": "115-11",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "當月新設立公司登記家數（另附核准資本額億元）；由官方每月清冊 CSV 即時彙總。",
           "status": "ok",
           "update_mode": "自動"
@@ -6388,7 +6382,7 @@
           "source_url": "https://data.gov.tw/dataset/6569",
           "frequency": "每月更新",
           "period_latest": "115-10",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "生產中登記工廠公示名錄即時彙總（六都家數）。",
           "status": "ok",
           "update_mode": "自動"
@@ -6446,7 +6440,7 @@
           "source_url": "https://wsts.nstc.gov.tw/stsweb/sciencepark/ScienceParkReport.aspx?language=C&quyid=tqindustry03",
           "frequency": "每月／雙月更新",
           "period_latest": "115-10",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "國科會常規統計表以「南部科學園區」整體公布（含臺南、高雄、橋頭等園區），未逐月拆列高雄園區。",
           "status": "ok",
           "update_mode": "自動"
@@ -6484,7 +6478,7 @@
           "source_url": "https://kh.twport.com.tw/statistics/Articles?a=999",
           "frequency": "每月更新",
           "period_latest": "115-11",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "二十呎標準貨櫃（TEU），含進港櫃與出港櫃（單一港口無六都排名）。",
           "status": "ok",
           "update_mode": "自動"
@@ -6530,13 +6524,14 @@
         "extra": null,
         "meta": {
           "source_name": "交通部民用航空局（表 3 各機場營運量）",
-          "source_url": "https://www.caa.gov.tw/FileAtt.ashx?lang=1&id=42026",
+          "source_url": "https://www.caa.gov.tw/article.aspx?a=1736&lang=1",
           "frequency": "每月更新",
           "period_latest": "115-10",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "高雄國際機場國際線與國內線進出及過境旅客總人次（單一機場無六都排名）。",
-          "status": "ok",
-          "update_mode": "自動"
+          "status": "failed",
+          "update_mode": "自動",
+          "error": "HTTP GET https://www.caa.gov.tw/FileAtt.ashx?lang=1&id=42026 failed after 3 retries: HTTPSConnectionPool(host='www.caa.gov.tw', port=443): Max retries exceeded with url: /FileAtt.ashx?lang=1&id=42026 (Caused by NewConnectionError(\"HTTPSConnection(host='www.caa.gov.tw', port=443): Failed to establish a new connection: [Errno 101] Network is unreachable\"))"
         }
       },
       "hotel_guests": {
@@ -6696,7 +6691,7 @@
           "source_url": "https://admin.taiwan.net.tw/BusinessInfo/Articles?a=9711",
           "frequency": "每季發布逐月報表",
           "period_latest": "115-09",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "交通部觀光署一般旅館營運報表各月客房住用數（間次）；六都排名預設採較去年同期成長率。",
           "status": "ok",
           "update_mode": "自動"
@@ -6949,7 +6944,7 @@
           "source_url": "https://data.gov.tw/dataset/8116",
           "frequency": "每年更新（含逐月資料）",
           "period_latest": "113-12",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "國內主要觀光遊憩據點各縣市逐月遊客人次加總（政府資料開放平臺 #8116）。",
           "status": "ok",
           "update_mode": "自動"
@@ -7022,10 +7017,11 @@
           "source_url": "https://data.gov.tw/dataset/87896",
           "frequency": "每年更新",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "各縣市遠洋、近海、沿岸及養殖漁業全年總產值（由千元換算為億元）。",
-          "status": "ok",
-          "update_mode": "自動"
+          "status": "failed",
+          "update_mode": "自動",
+          "error": "HTTP GET https://data.moa.gov.tw/service/opendata/agrstatUnit.aspx?item_code=CF0120&dimension_group_code_1=XX11&dimension_group_code_2=CF01&IsTransData=1&UnitId=889&$top=9999&$skip=9999 failed after 3 retries: HTTPSConnectionPool(host='data.moa.gov.tw', port=443): Max retries exceeded with url: /service/opendata/agrstatUnit.aspx?item_code=CF0120&dimension_group_code_1=XX11&dimension_group_code_2=CF01&IsTransData=1&UnitId=889&$top=9999&$skip=9999 (Caused by ConnectTimeoutError(<HTTPSConnection(host='data.moa.gov.tw', port=443) at 0x7f5ab95fd850>, 'Connection to data.moa.gov.tw timed out. (connect timeout=25)'))"
         }
       },
       "fishery_volume": {
@@ -7095,7 +7091,7 @@
           "source_url": "https://data.gov.tw/dataset/87894",
           "frequency": "每年更新",
           "period_latest": "114-12",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "各縣市各類漁業全年總生產量（公噸）。",
           "status": "ok",
           "update_mode": "自動"
@@ -7168,7 +7164,7 @@
           "source_url": "https://data.moa.gov.tw/open_search.aspx?id=TtusYV8k5Wz8",
           "frequency": "每年更新",
           "period_latest": "112-12",
-          "fetched_at": "2026-12-20T10:29:58+08:00",
+          "fetched_at": "2026-12-20T10:37:19+08:00",
           "note": "各縣市水稻、短期作、長期作與休閒農地合計面積（公頃）。",
           "status": "ok",
           "update_mode": "自動"
@@ -7179,10 +7175,10 @@
       "source_name": "主計總處／勞動部／財政部／經濟部／國科會／港務公司／民航局／觀光署",
       "source_url": "https://data.gov.tw/",
       "frequency": "每月／每年（依指標）",
-      "period_latest": "115-10",
-      "fetched_at": "2026-12-20T10:29:58+08:00",
-      "note": "全部 15/15 項經濟指標皆已自動取得官方數據。",
-      "status": "ok",
+      "period_latest": "114-09",
+      "fetched_at": "2026-12-20T10:37:19+08:00",
+      "note": "全部 13/15 項經濟指標皆已自動取得官方數據。",
+      "status": "partial",
       "update_mode": "自動／半自動"
     }
   },
@@ -7589,7 +7585,7 @@
         "source_url": "https://www.ris.gov.tw/app/portal/346",
         "frequency": "每月更新",
         "period_latest": "115-11",
-        "fetched_at": "2026-12-20T10:31:37+08:00",
+        "fetched_at": "2026-12-20T10:43:27+08:00",
         "note": "含現住人口數、人口增減、淨遷入與出生數；直接取自戶政司各縣市月報 ODS。",
         "status": "ok",
         "update_mode": "自動"
@@ -7686,7 +7682,7 @@
         "source_url": "https://airtw.moenv.gov.tw/CHT/Query/Month_Value.aspx",
         "frequency": "每月更新",
         "period_latest": "115-11",
-        "fetched_at": "2026-12-20T10:31:37+08:00",
+        "fetched_at": "2026-12-20T10:43:27+08:00",
         "note": "依環境部各縣市測站月報彙總之 PM2.5 年均值（當年為累計均值）與 AQI ≤ 100 良好／普通日數比例。",
         "status": "ok",
         "update_mode": "自動"
@@ -7697,7 +7693,7 @@
       "source_url": "https://www.ris.gov.tw/app/portal/346",
       "frequency": "每月更新",
       "period_latest": "115-11",
-      "fetched_at": "2026-12-20T10:31:37+08:00",
+      "fetched_at": "2026-12-20T10:43:27+08:00",
       "note": "人口（戶政司月報 ODS）與環境（空品監測網月報）皆已自動串接。",
       "status": "ok",
       "update_mode": "自動"
