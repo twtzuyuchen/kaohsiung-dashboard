@@ -116,6 +116,8 @@ jobs:
     steps:
       - name: Checkout latest main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Assemble Pages artifact (excluding legacy/ and scripts/)
         run: |
