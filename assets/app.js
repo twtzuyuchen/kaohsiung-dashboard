@@ -6,7 +6,7 @@
   const MINI_ORDER = ["高雄市", "臺北市", "新北市", "桃園市", "臺中市", "臺南市"];
   const CITY_SHORT = { "高雄市": "高雄", "臺北市": "臺北", "新北市": "新北", "桃園市": "桃園", "臺中市": "臺中", "臺南市": "臺南" };
   const CITY_ONE = { "高雄市": "高", "臺北市": "北", "新北市": "新", "桃園市": "桃", "臺中市": "中", "臺南市": "南" };
-  const TAB_IDS = ["overview", "traffic", "crime", "labor", "housing", "economy", "popenv", "edge", "sources"];
+  const TAB_IDS = ["overview", "traffic", "crime", "labor", "housing", "economy", "popenv", "edge", "terms", "sources"];
   const SVG_NS = "http://www.w3.org/2000/svg";
   const BASE_YEAR = 109;
   const A1_NAME = "A1死亡人數（24小時內）";
@@ -24,7 +24,8 @@
     labor: { periodKey: null, category: "deaths", view6: window.innerWidth < 640 ? "map" : "bar" },
     housing: { view6: window.innerWidth < 640 ? "map" : "bar" },
     economy: { rankMode: "yoy" }, // yoy | total
-    edge: { filter: "all", openRow: null }
+    edge: { filter: "all", openRow: null },
+    terms: { mode: "single", termId: "chen_all", openRow: null } // single | cross
   };
 
   const prefs = { theme: "light", size: "m" };
@@ -2231,6 +2232,339 @@
     }));
   }
 
+  /* ---------------- 8b. 任期比較 (TERMS — 單一任期六都比較 + 跨任期縱向對照) ---------------- */
+  function buildTermMetrics() {
+    const out = [];
+    const cities = getCities();
+    const pushMonthly = (id, domain, title, unit, lower, series, kind, note) => {
+      if (!series || !series[KH]) return;
+      out.push({ id, domain, title, unit, lower, series, kind, note: note || "" });
+    };
+
+    if (AUTO.traffic && AUTO.traffic.series) {
+      pushMonthly("t_30d", "交通", "30 日內死亡人數", "人", true, AUTO.traffic.series[D30_NAME], "flow", "流量月均；112 年後為初估值");
+      pushMonthly("t_a1", "交通", "A1 死亡人數（24 小時內）", "人", true, AUTO.traffic.series[A1_NAME], "flow", "流量月均");
+    }
+    if (AUTO.crime && AUTO.crime.series) {
+      pushMonthly("c_vio", "治安", "暴力犯罪", "件", true, AUTO.crime.series["暴力犯罪"], "flow", "流量月均；113/09 起改制");
+      pushMonthly("c_maj", "治安", "重大刑案", "件", true, AUTO.crime.series["重大刑案"], "flow", "流量月均；113/09 起改制");
+      pushMonthly("c_thf", "治安", "竊盜", "件", true, AUTO.crime.series["竊盜"], "flow", "流量月均；113/09 起改制");
+      pushMonthly("c_dui", "治安", "酒駕死亡", "人", true, AUTO.crime.series["酒駕死亡"], "flow", "流量月均");
+    }
+    if (AUTO.housing && AUTO.housing.snapshots) {
+      const hSeries = {};
+      cities.forEach(c => { hSeries[c] = {}; });
+      Object.keys(AUTO.housing.snapshots).sort().forEach(sd => {
+        const ym = sd.slice(0, 6); // 109-10-31 -> 109-10
+        cities.forEach(c => {
+          const v = AUTO.housing.snapshots[sd][c] && AUTO.housing.snapshots[sd][c]["小計"]
+            ? AUTO.housing.snapshots[sd][c]["小計"]["達成數"] : null;
+          if (typeof v === "number") hSeries[c][ym] = v;
+        });
+      });
+      pushMonthly("h_ach", "社宅", "社會住宅達成數（已完工＋興建中）", "戶", false, hSeries, "stock", "國土署歷年統一口徑快照");
+    }
+    if (AUTO.population_env && AUTO.population_env.population && AUTO.population_env.population.series) {
+      pushMonthly("p_tot", "人口環境", "現住人口數", "人", false, AUTO.population_env.population.series["人口數"], "stock", "存量起訖比較");
+    }
+    if (AUTO.population_env && AUTO.population_env.environment && AUTO.population_env.environment.series) {
+      pushMonthly("e_pm25", "人口環境", "PM2.5 年均值", "μg/m³", true, AUTO.population_env.environment.series["PM2.5年均值"], "stock", "年度均值（越低越好）");
+      pushMonthly("e_good", "人口環境", "空品良好／普通日數比例", "%", false, AUTO.population_env.environment.series["空品良好日數比例"], "stock", "AQI ≤ 100 比例（越高越好）");
+    }
+    const econList = Object.values((AUTO.economy && AUTO.economy.indicators) || {});
+    econList.forEach(ind => {
+      if (ind.single_entity || !ind.series) return;
+      const isFlow = ind.id === "hotel_guests" || ind.id === "scenic_visitors";
+      const note = (ind.id === "hotel_guests" || ind.id === "scenic_visitors") ? "期間含 COVID-19 疫情衝擊" : "";
+      pushMonthly("ec_" + ind.id, "經濟農漁", ind.name, ind.unit, ind.direction === "lower_better", ind.series, isFlow ? "flow" : "stock", note);
+    });
+    return out;
+  }
+
+  function evalTermMetric(m, startYM, endYM) {
+    const cities = getCities();
+    const khMap = m.series[KH] || {};
+    const endBound = endYM || "999-99";
+    const keys = Object.keys(khMap).sort().filter(k => {
+      if (k < startYM || k > endBound) return false;
+      return cities.every(c => m.series[c] && typeof m.series[c][k] === "number");
+    });
+    if (!keys.length) return null;
+
+    const firstK = keys[0], lastK = keys[keys.length - 1];
+    const fmtVal = v => {
+      if (v === null || v === undefined || !isFinite(v)) return "—";
+      if (m.unit === "%" || m.unit === "μg/m³" || m.unit === "億元") return v.toFixed(1);
+      return fmtInt(Math.round(v));
+    };
+
+    if (m.kind === "flow") {
+      // 流量型月別指標：計算任期月均，並比較前段（前最多 6 月）vs 後段（後最多 6 月）變化
+      const avgByCity = {};
+      const deltaPctByCity = {};
+      const win = Math.min(6, Math.floor(keys.length / 2));
+      cities.forEach(c => {
+        const vals = keys.map(k => m.series[c][k]);
+        avgByCity[c] = vals.reduce((a, b) => a + b, 0) / vals.length;
+        if (win >= 1) {
+          const head = vals.slice(0, win).reduce((a, b) => a + b, 0) / win;
+          const tail = vals.slice(-win).reduce((a, b) => a + b, 0) / win;
+          deltaPctByCity[c] = head > 0 ? ((tail - head) / head) * 100 : null;
+        } else {
+          deltaPctByCity[c] = null;
+        }
+      });
+      const avgRank = computeRanks(cities.map(c => ({ city: c, value: avgByCity[c] })), m.lower ? "asc" : "desc");
+      const hasProg = cities.every(c => deltaPctByCity[c] !== null);
+      const progRank = hasProg
+        ? computeRanks(cities.map(c => ({ city: c, value: deltaPctByCity[c] })), m.lower ? "asc" : "desc")
+        : [];
+      const sixAvgProg = hasProg ? cities.reduce((a, c) => a + deltaPctByCity[c], 0) / cities.length : null;
+      return {
+        kind: "flow", keys, firstK, lastK, n: keys.length,
+        khAvg: avgByCity[KH], khAvgStr: `${fmtVal(avgByCity[KH])} ${m.unit}/月`,
+        khStart: m.series[KH][firstK], khEnd: m.series[KH][lastK],
+        khProg: deltaPctByCity[KH], sixAvgProg,
+        avgRank, khAvgR: avgRank.find(r => r.city === KH),
+        progRank, khProgR: progRank.find(r => r.city === KH),
+        progUnit: "%"
+      };
+    }
+
+    // 存量／年度指標：比較期初 -> 期末變化
+    const startByCity = {}, endByCity = {}, diffByCity = {};
+    cities.forEach(c => {
+      startByCity[c] = m.series[c][firstK];
+      endByCity[c] = m.series[c][lastK];
+      if (keys.length >= 2) {
+        if (m.unit === "%" || m.unit === "μg/m³") {
+          diffByCity[c] = endByCity[c] - startByCity[c];
+        } else if (startByCity[c] > 0) {
+          diffByCity[c] = ((endByCity[c] - startByCity[c]) / startByCity[c]) * 100;
+        } else {
+          diffByCity[c] = null;
+        }
+      } else {
+        diffByCity[c] = null;
+      }
+    });
+    const endRank = computeRanks(cities.map(c => ({ city: c, value: endByCity[c] })), m.lower ? "asc" : "desc");
+    const validDiffs = cities.map(c => diffByCity[c]).filter(v => v !== null);
+    const hasProg = validDiffs.length >= 4 && diffByCity[KH] !== null;
+    const progRank = hasProg
+      ? computeRanks(cities.map(c => ({ city: c, value: diffByCity[c] })), m.lower ? "asc" : "desc")
+      : [];
+    const sixAvgProg = hasProg ? validDiffs.reduce((a, b) => a + b, 0) / validDiffs.length : null;
+    const progUnit = m.unit === "%" ? "個百分點" : (m.unit === "μg/m³" ? "μg/m³" : "%");
+    return {
+      kind: "stock", keys, firstK, lastK, n: keys.length,
+      khStart: startByCity[KH], khEnd: endByCity[KH],
+      khStartStr: `${fmtVal(startByCity[KH])} ${m.unit}`,
+      khEndStr: `${fmtVal(endByCity[KH])} ${m.unit}`,
+      khAbsDiff: keys.length >= 2 ? (endByCity[KH] - startByCity[KH]) : null,
+      khProg: diffByCity[KH], sixAvgProg,
+      endRank, khEndR: endRank.find(r => r.city === KH),
+      progRank, khProgR: progRank.find(r => r.city === KH),
+      progUnit
+    };
+  }
+
+  function renderTerms() {
+    const panel = document.getElementById("panel-terms");
+    const cfg = MANUAL && MANUAL.mayor_terms;
+    const terms = (cfg && cfg.terms) || [];
+    if (!terms.length) {
+      panel.innerHTML = '<div class="empty-box">尚未設定市長任期對照表（data/manual.json）</div>';
+      return;
+    }
+    const metrics = buildTermMetrics();
+    const mode = state.terms.mode;
+    const curTerm = terms.find(t => t.id === state.terms.termId) || terms[terms.length - 1];
+
+    const fmtProg = (val, unit, lower) => {
+      if (val === null || val === undefined || !isFinite(val)) return '<span class="delta-pill is-flat">區間資料不足</span>';
+      if (Math.abs(val) < 0.05) return '<span class="delta-pill is-flat">→ 持平</span>';
+      const isDown = val < 0;
+      const good = lower ? isDown : !isDown;
+      const arrow = isDown ? "▼" : "▲";
+      const sign = val > 0 ? "+" : "";
+      return `<span class="delta-pill ${good ? "is-good" : "is-bad"}">${arrow} ${sign}${val.toFixed(1)}${esc(unit === "%" ? "%" : " " + unit)}</span>`;
+    };
+
+    let html = `<div class="section-head">
+      <div class="section-title-wrap"><h2 class="section-title">任期比較｜市長任期與同期間六都對照</h2></div>
+      <div class="seg-group" role="group" aria-label="比較視角切換">
+        <button type="button" class="seg-btn" data-tmode="single" aria-pressed="${mode === "single"}">單一任期＋六都比較</button>
+        <button type="button" class="seg-btn" data-tmode="cross" aria-pressed="${mode === "cross"}">跨任期縱向比較</button>
+      </div>
+    </div>
+    <div class="insight-line" style="font-size:0.9rem">
+      <strong>客觀比較原則：</strong>所有數據皆動態切自官方歷史序列（2019 年起），依各指標在該任期內的<strong>實際最早與最晚公布期別</strong>計算；因各任期長短不同，流量型月別指標以<strong>月均值</strong>比較、存量／年度指標以<strong>期初→期末變化</strong>比較，並並列「同期間六都平均變化」以剝離外部景氣與疫情影響。
+    </div>`;
+
+    if (mode === "single") {
+      const evaluated = metrics.map(m => ({ m, ev: evalTermMetric(m, curTerm.start, curTerm.end) })).filter(x => x.ev);
+      const withProg = evaluated.filter(x => x.ev.khProgR && x.ev.khProgR.rank !== null);
+      const top3Prog = withProg.filter(x => x.ev.khProgR.rank <= 3).length;
+      const domains = ["交通", "治安", "社宅", "人口環境", "經濟農漁"];
+
+      html += `<div class="card" style="padding:14px 16px">
+        <div class="sub-row" style="margin-bottom:10px">
+          ${terms.map(t => `<button type="button" class="btn${t.id === curTerm.id ? " is-active" : ""}" data-tid="${esc(t.id)}">${esc(t.label)}</button>`).join("")}
+        </div>
+        <div class="section-sub" style="margin-bottom:6px">${esc(curTerm.note)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div class="num" style="font-size:0.92rem">此任期共有 <strong>${evaluated.length}</strong> 項可檢視指標；其中 <strong>${withProg.length}</strong> 項可計算同期間六都進步排名，高雄有 <strong>${top3Prog}</strong> 項名列六都前 3 名。</div>
+          <button type="button" class="btn" id="terms-single-csv">下載 CSV</button>
+        </div>
+      </div>
+      ${rankLegendHTML()}`;
+
+      domains.forEach(dom => {
+        const grp = evaluated.filter(x => x.m.domain === dom);
+        if (!grp.length) return;
+        html += `<div class="card">
+          <div class="chart-head"><h3 class="chart-title">${esc(dom)}</h3><span class="chart-meta">共 ${grp.length} 項｜點選任一列展開同期間六都變化圖</span></div>
+          <div class="edge-table-wrap"><table class="edge-table">
+            <thead><tr><th>指標與實際區間</th><th>高雄任期表現</th><th>高雄變化（期初→期末）</th><th>同期間六都平均變化</th><th>同期間進步名次</th></tr></thead>
+            <tbody>`;
+        grp.forEach(({ m, ev }) => {
+          const isOpen = state.terms.openRow === m.id;
+          const periodTxt = ev.firstK === ev.lastK ? fmtYM(ev.firstK) : `${fmtYM(ev.firstK)} → ${fmtYM(ev.lastK)}`;
+          const khMain = ev.kind === "flow"
+            ? `月均 <strong>${esc(ev.khAvgStr)}</strong>`
+            : `${esc(ev.khStartStr)} → <strong>${esc(ev.khEndStr)}</strong>`;
+          html += `<tr class="edge-row" data-trow="${esc(m.id)}" tabindex="0" aria-expanded="${isOpen}">
+            <td><strong>${esc(m.title)}</strong><div class="chart-meta">${esc(periodTxt)}${m.note ? "｜" + esc(m.note) : ""}</div></td>
+            <td class="num">${khMain}</td>
+            <td class="num">${fmtProg(ev.khProg, ev.progUnit, m.lower)}</td>
+            <td class="num">${ev.sixAvgProg !== null ? `${ev.sixAvgProg > 0 ? "+" : ""}${ev.sixAvgProg.toFixed(1)}${esc(ev.progUnit === "%" ? "%" : " " + ev.progUnit)}` : "—"}</td>
+            <td>${ev.khProgR ? rankBadgeHTML(ev.khProgR) : (ev.khEndR ? rankBadgeHTML(ev.khEndR) : '<span class="rk rk-na">僅單期</span>')}</td>
+          </tr>`;
+          if (isOpen) {
+            html += `<tr class="edge-detail"><td colspan="5">
+              <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:8px">${esc(curTerm.label)}｜實際資料區間：${esc(periodTxt)}（共 ${ev.n} 期）${m.note ? "｜" + esc(m.note) : ""}</div>
+              <div class="chart-box" id="term-detail-bar-${esc(m.id)}"></div>
+            </td></tr>`;
+          }
+        });
+        html += "</tbody></table></div></div>";
+      });
+
+      panel.innerHTML = html;
+
+      panel.querySelectorAll("[data-tid]").forEach(b => b.addEventListener("click", () => {
+        state.terms.termId = b.getAttribute("data-tid");
+        state.terms.openRow = null;
+        renderTerms();
+      }));
+      panel.querySelectorAll("[data-trow]").forEach(tr => {
+        const toggle = () => {
+          const id = tr.getAttribute("data-trow");
+          state.terms.openRow = state.terms.openRow === id ? null : id;
+          renderTerms();
+        };
+        tr.addEventListener("click", toggle);
+        tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+      });
+
+      if (state.terms.openRow) {
+        const hit = evaluated.find(x => x.m.id === state.terms.openRow);
+        const box = document.getElementById("term-detail-bar-" + state.terms.openRow);
+        if (hit && box) {
+          const { m, ev } = hit;
+          if (ev.progRank && ev.progRank.length) {
+            drawHorizontalBars(box, {
+              items: ev.progRank,
+              unit: ev.progUnit,
+              isPercent: ev.progUnit === "%",
+              diverging: true,
+              compact: true,
+              tooltipTitle: `${m.title}（${curTerm.short} 六都變化幅度）`
+            });
+          } else {
+            const fallbackRank = ev.avgRank || ev.endRank || [];
+            drawHorizontalBars(box, {
+              items: fallbackRank,
+              unit: m.unit,
+              compact: true,
+              tooltipTitle: `${m.title}（${curTerm.short} 六都比較）`
+            });
+          }
+        }
+      }
+
+      const csvBtn = document.getElementById("terms-single-csv");
+      if (csvBtn) {
+        csvBtn.addEventListener("click", () => {
+          const headers = ["領域", "指標", "任期", "實際起迄", "高雄表現", "高雄變化", "六都平均變化", "同期間進步名次"];
+          const rows = evaluated.map(({ m, ev }) => [
+            m.domain, m.title, curTerm.label, `${ev.firstK}..${ev.lastK}`,
+            ev.kind === "flow" ? ev.khAvgStr : `${ev.khStartStr} -> ${ev.khEndStr}`,
+            ev.khProg !== null ? `${ev.khProg.toFixed(1)}${ev.progUnit}` : "—",
+            ev.sixAvgProg !== null ? `${ev.sixAvgProg.toFixed(1)}${ev.progUnit}` : "—",
+            ev.khProgR && ev.khProgR.rank ? `第 ${ev.khProgR.rank} 名` : "—"
+          ]);
+          downloadCSV(`高雄任期比較_${curTerm.id}.csv`, headers, rows);
+        });
+      }
+    } else {
+      // 跨任期縱向比較：並排比較前 3 個獨立任期（韓國瑜、陳其邁第一任、陳其邁第二任）
+      const crossTerms = terms.filter(t => t.id !== "chen_all");
+      const domains = ["交通", "治安", "社宅", "人口環境", "經濟農漁"];
+      html += `<div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <span class="section-sub">縱向對照高雄市 2019 年以來三段任期表現（流量型指標採月均值，存量／年度指標採期初→期末值）。</span>
+        <button type="button" class="btn" id="terms-cross-csv">下載 CSV</button>
+      </div>`;
+
+      const csvRows = [];
+      domains.forEach(dom => {
+        const grp = metrics.filter(m => m.domain === dom);
+        if (!grp.length) return;
+        html += `<div class="card">
+          <div class="chart-head"><h3 class="chart-title">${esc(dom)}</h3><span class="chart-meta">共 ${grp.length} 項</span></div>
+          <div class="table-wrap"><table class="data-table wrap-cells">
+            <thead><tr><th>指標與口徑</th>${crossTerms.map(t => `<th>${esc(t.short)}</th>`).join("")}</tr></thead>
+            <tbody>`;
+        grp.forEach(m => {
+          const cells = crossTerms.map(t => evalTermMetric(m, t.start, t.end));
+          csvRows.push([
+            m.domain, m.title,
+            ...cells.map(ev => !ev ? "尚無資料" : (ev.kind === "flow" ? `月均 ${ev.khAvgStr} (${ev.firstK}..${ev.lastK})` : `${ev.khStartStr} -> ${ev.khEndStr} (${ev.firstK}..${ev.lastK})`))
+          ]);
+          html += `<tr>
+            <td><strong>${esc(m.title)}</strong>${dirIconHTML(m.lower)}<div class="chart-meta">${esc(m.note || (m.kind === "flow" ? "月均值" : "期初→期末"))}</div></td>
+            ${cells.map(ev => {
+              if (!ev) return '<td class="section-sub">此任期尚無資料</td>';
+              const pLbl = ev.firstK === ev.lastK ? fmtYM(ev.firstK) : `${fmtYM(ev.firstK)}–${fmtYM(ev.lastK)}`;
+              const mainTxt = ev.kind === "flow"
+                ? `月均 <strong>${esc(ev.khAvgStr)}</strong>`
+                : (ev.firstK === ev.lastK ? `<strong>${esc(ev.khEndStr)}</strong>` : `${esc(ev.khStartStr)} → <strong>${esc(ev.khEndStr)}</strong>`);
+              const rk = ev.kind === "flow" ? ev.khAvgR : ev.khEndR;
+              return `<td class="num"><div>${mainTxt}</div><div style="margin-top:3px;display:flex;gap:4px;align-items:center;flex-wrap:wrap">${rk ? rankBadgeHTML(rk) : ""}<span class="chart-meta">${esc(pLbl)}</span></div></td>`;
+            }).join("")}
+          </tr>`;
+        });
+        html += "</tbody></table></div></div>";
+      });
+
+      panel.innerHTML = html;
+      const csvBtn = document.getElementById("terms-cross-csv");
+      if (csvBtn) {
+        csvBtn.addEventListener("click", () => {
+          const headers = ["領域", "指標", ...crossTerms.map(t => t.short)];
+          downloadCSV("高雄跨任期縱向比較.csv", headers, csvRows);
+        });
+      }
+    }
+
+    panel.querySelectorAll("[data-tmode]").forEach(b => b.addEventListener("click", () => {
+      state.terms.mode = b.getAttribute("data-tmode");
+      state.terms.openRow = null;
+      renderTerms();
+    }));
+  }
+
   /* ---------------- 9. 資料來源 (SOURCES) ---------------- */
   function renderSources() {
     const panel = document.getElementById("panel-sources");
@@ -2320,6 +2654,7 @@
     else if (tab === "economy") renderEconomy();
     else if (tab === "popenv") renderPopEnv();
     else if (tab === "edge") renderEdge();
+    else if (tab === "terms") renderTerms();
     else if (tab === "sources") renderSources();
   }
 
