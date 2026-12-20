@@ -1811,6 +1811,27 @@
       { label: "地方興辦", isKH: true, total: khLoc["達成數"], plan: khLoc["規劃中"], segments: [{ key: "既有", value: khLoc["既有"], color: exC }, { key: "新完工", value: khLoc["新完工"], color: nwC }, { key: "興建中", value: khLoc["興建中"], color: bdC }] }
     ], "戶");
 
+    const hTrendEl = document.getElementById("house-trend");
+    if (hTrendEl && snaps.length > 1) {
+      const snapLabels = snaps.map(k => `${k.slice(0, 3)}年${Number(k.slice(4, 6))}月`);
+      const avgVals = snaps.map(k => {
+        const vs = cities.map(c => AUTO.housing.snapshots[k][c]["小計"]["達成數"]);
+        return Math.round(vs.reduce((a, b) => a + b, 0) / vs.length);
+      });
+      drawTrendLineChart(hTrendEl, {
+        labels: snapLabels,
+        series: [
+          { label: KH, isKH: true, color: cssVar("--city-kh"), values: snaps.map(k => AUTO.housing.snapshots[k][KH]["小計"]["達成數"]) },
+          { label: "六都平均", isAvg: true, color: cssVar("--axis"), values: avgVals },
+          ...cities.filter(c => c !== KH).map(c => ({
+            label: c, isKH: false, color: cssVar("--city-other"),
+            values: snaps.map(k => AUTO.housing.snapshots[k][c]["小計"]["達成數"])
+          }))
+        ],
+        unit: "戶"
+      });
+    }
+
     const headers = ["縣市", "興辦別", "既有", "新完工", "興建中", "達成數", "規劃中", "總計"];
     const rows = [];
     cities.forEach(c => ["中央", "地方", "小計"].forEach(sc => {

@@ -86,7 +86,7 @@ def fetch_rail_ridership(existing_rail: Dict[str, Any]) -> Tuple[Dict[str, Any],
             yr = _to_int(row.get("年"))
             mo = _to_int(row.get("月"))
             tot = _to_int(row.get("總運量"))
-            if yr and mo and 1 <= mo <= 12 and tot and tot > 0 and yr >= 113:
+            if yr and mo and 1 <= mo <= 12 and tot and tot > 0 and yr >= 108:
                 lines["環狀輕軌"][fmt_roc_ym(yr, mo)] = tot
     except Exception as exc:
         errors.append(f"輕軌 JSON 失敗: {exc}")

@@ -88,7 +88,7 @@ def fetch_disposable_income() -> Tuple[Dict[str, Dict[str, Optional[float]]], st
         if not yr_raw.isdigit():
             continue
         ad_year = int(yr_raw)
-        if ad_year < 2020:  # 109 年起
+        if ad_year < 2019:  # 108 年起
             continue
         ym = fmt_roc_ym(ad_year - 1911, 12)
         for col, val in row.items():
@@ -112,7 +112,7 @@ def fetch_bli_labor_insurance() -> Tuple[Dict[str, Dict[str, Optional[float]]], 
             continue
         desc = str(d.get("resourceDescription") or "")
         m = re.search(r"(1\d{2})年", desc)
-        if m and int(m.group(1)) >= 111 and d.get("resourceDownloadUrl"):
+        if m and int(m.group(1)) >= 108 and d.get("resourceDownloadUrl"):
             year_urls.append((int(m.group(1)), d["resourceDownloadUrl"]))
     year_urls.sort()
     if not year_urls:
@@ -226,8 +226,8 @@ def fetch_mof_business_sales() -> Tuple[Dict[str, Dict[str, Optional[float]]], s
         raise ValueError("財政部統計月報 23120_*.ods 近 6 個月皆查無檔案")
 
     ly, lm = latest_pair
-    # 抓取近 5 年同截止月（例如 111-10, 112-10, 113-10, 114-10, 115-10）以支援同期比較與 YoY 成長率
-    target_pairs = [(yr, lm) for yr in range(max(110, ly - 4), ly + 1)]
+    # 抓取 108 年起同截止月（例如 108-10 .. 115-10）以支援跨任期同期比較與 YoY 成長率
+    target_pairs = [(yr, lm) for yr in range(108, ly + 1)]
     series: Dict[str, Dict[str, Optional[float]]] = {c: {} for c in CITIES}
 
     for yr, mo in target_pairs:
@@ -427,7 +427,7 @@ def fetch_airport_passengers() -> Tuple[Dict[str, Dict[str, Optional[float]]], s
         m_yr = re.search(r"(11\d)年", title)
         if "FileAtt" in a["href"] and ".ods" in title and m_yr:
             ods_links.append((int(m_yr.group(1)), urljoin(list_url, a["href"])))
-    ods_links = sorted(set(ods_links), reverse=True)[:2]
+    ods_links = [x for x in sorted(set(ods_links), reverse=True) if x[0] >= 108]
     if not ods_links:
         raise ValueError("民航局頁面找不到最新年度 ODS 下載連結")
 
@@ -482,7 +482,7 @@ def fetch_hotel_guests() -> Tuple[Dict[str, Dict[str, Optional[float]]], str]:
     by_yr: Dict[int, str] = {}
     for yr, u in ods_items:
         by_yr.setdefault(yr, u)
-    selected = sorted(by_yr.items(), reverse=True)[:2]
+    selected = [x for x in sorted(by_yr.items(), reverse=True) if x[0] >= 2019]
     if not selected:
         raise ValueError("觀光署一般旅館營運報表頁面找不到 ODS 連結")
 
@@ -555,7 +555,7 @@ def fetch_scenic_visitors() -> Tuple[Dict[str, Dict[str, Optional[float]]], str]
     )
     if not years_all:
         raise ValueError("觀光遊憩據點 CSV 找不到年度欄位")
-    target_years = set(years_all[-3:])
+    target_years = {y for y in years_all if y >= 2019}
 
     totals: Dict[str, Dict[str, float]] = {c: {} for c in CITIES}
     for r in rows[1:]:
@@ -615,7 +615,7 @@ def fetch_moa_fishery_stat(
             if not yr_str.isdigit():
                 continue
             yr = int(yr_str)
-            if yr < 109:
+            if yr < 108:
                 continue
             v = _to_float(rec.get("value"))
             if v is not None and v >= 0:

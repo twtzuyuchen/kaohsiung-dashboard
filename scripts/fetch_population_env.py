@@ -137,6 +137,10 @@ def fetch_moi_population_series(existing_series: Dict[str, Any]) -> Dict[str, Di
             m = 12
             y -= 1
         target_yms.append((y, m))
+    # 補齊 108–113 年底歷史基準（已完整快取者自動略過）
+    for hist_yr in range(108, now.year - 1911):
+        if (hist_yr, 12) not in target_yms:
+            target_yms.append((hist_yr, 12))
 
     fetched_months = 0
     for yr, mo in target_yms:
@@ -235,7 +239,7 @@ def fetch_airtw_pm25_and_good_days(
     latest_mo = max(latest_yr_months) if latest_yr_months else 11
     hidden = _airtw_hidden_fields(r0.text)
 
-    target_pm_years = [y for y in range(latest_yr - 5, latest_yr + 1) if y in avail_years]
+    target_pm_years = [y for y in range(2019, latest_yr + 1) if y in avail_years]
     latest_ym_label: Optional[str] = None
 
     for yr in target_pm_years:
@@ -295,7 +299,7 @@ def fetch_airtw_pm25_and_good_days(
     rb0 = sess.get(MOENV_BAD_DAY_URL, timeout=20, verify=False)
     rb0.raise_for_status()
     hidden_b = _airtw_hidden_fields(rb0.text)
-    target_good_years = [y for y in range(latest_yr - 2, latest_yr + 1) if y in avail_years]
+    target_good_years = [y for y in range(2019, latest_yr + 1) if y in avail_years]
     for yr in target_good_years:
         roc_yr = yr - 1911
         is_current = (yr == latest_yr)
