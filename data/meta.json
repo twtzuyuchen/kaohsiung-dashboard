@@ -1,8 +1,8 @@
 {
   "updated_roc": "115年12月20日",
-  "built_at": "2026-12-20T11:08:18+08:00",
-  "validation_passed": false,
-  "anomalies_count": 14,
+  "built_at": "2026-12-20T11:14:06+08:00",
+  "validation_passed": true,
+  "anomalies_count": 0,
   "sources": {
     "traffic": {
       "30日內死亡人數": {
@@ -10,7 +10,7 @@
         "source_url": "https://roadsafety.tw/Dashboard/Custom?type=30日死亡人數",
         "frequency": "每月更新",
         "period_latest": "115-09",
-        "fetched_at": "2026-12-20T11:03:44+08:00",
+        "fetched_at": "2026-12-20T11:10:55+08:00",
         "note": "統計口徑為事故後 30 日內死亡人數；112 年後為初估值，與 A1 類（24 小時內）不可混用。",
         "status": "ok",
         "update_mode": "半自動"
@@ -20,7 +20,7 @@
         "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
         "frequency": "每月更新",
         "period_latest": "115-10",
-        "fetched_at": "2026-12-20T11:03:44+08:00",
+        "fetched_at": "2026-12-20T11:10:55+08:00",
         "note": "A1 類為事故當場或 24 小時內死亡人數，數字較 30 日內死亡少，兩者不可混用。",
         "status": "ok",
         "update_mode": "自動"
@@ -31,7 +31,7 @@
       "source_url": "https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp",
       "frequency": "每月更新",
       "period_latest": "115-10",
-      "fetched_at": "2026-12-20T11:04:51+08:00",
+      "fetched_at": "2026-12-20T11:12:02+08:00",
       "note": "113 年 9 月起警方計算方式改變（部分案類改為 1 被害人 1 發生數），前後不宜直接比較；重大刑案＝暴力犯罪＋重大竊盜；酒駕死亡為 30 日內死亡。",
       "status": "ok",
       "update_mode": "自動"
@@ -41,7 +41,7 @@
       "source_url": "https://www.osha.gov.tw/48110/48417/198096/198099/lpsimplelist",
       "frequency": "每季更新",
       "period_latest": "115-09",
-      "fetched_at": "2026-12-20T11:04:52+08:00",
+      "fetched_at": "2026-12-20T11:12:03+08:00",
       "note": "當年 1 月起累計值，尚待認定案件未列入。",
       "status": "ok",
       "update_mode": "半自動"
@@ -51,7 +51,7 @@
       "source_url": "https://pip.moi.gov.tw/Publicize/Info/B5010?mode=7",
       "frequency": "每月更新",
       "period_latest": "115-11-30",
-      "fetched_at": "2026-12-20T11:04:56+08:00",
+      "fetched_at": "2026-12-20T11:12:06+08:00",
       "note": "達成數＝既有＋新完工＋興建中（已完工＋興建中），含中央與地方興辦；以月底為截止日。",
       "status": "failed",
       "update_mode": "自動",
@@ -61,19 +61,18 @@
       "source_name": "主計總處／勞動部／財政部／經濟部／國科會／港務公司／民航局／觀光署",
       "source_url": "https://data.gov.tw/",
       "frequency": "每月／每年（依指標）",
-      "period_latest": "114-09",
-      "fetched_at": "2026-12-20T11:04:57+08:00",
-      "note": "全部 13/15 項經濟指標皆已自動取得官方數據。",
-      "status": "failed",
-      "update_mode": "自動／半自動",
-      "error": "異常檢查未通過：小港機場旅客人次 高雄市 110-07: 單月數值 22086 較前 12 個月中位數 84809.0 驟降 74.0%（門檻 70%）; 主要觀光據點遊客人次 新北市 110-06: 單月數值 353248 較前 12 個月中位數 3559541.0 驟降 90.1%（門檻 70%）; 主要觀光據點遊客人次 新北市 110-07: 單月數值 530092 較前 12 個月中位數 3442410.0 驟降 84.6%（門檻 70%）"
+      "period_latest": "115-10",
+      "fetched_at": "2026-12-20T11:12:07+08:00",
+      "note": "全部 15/15 項經濟指標皆已自動取得官方數據。",
+      "status": "ok",
+      "update_mode": "自動／半自動"
     },
     "population_env": {
       "source_name": "內政部戶政司／環境部空氣品質監測網",
       "source_url": "https://www.ris.gov.tw/app/portal/346",
       "frequency": "每月更新",
       "period_latest": "115-11",
-      "fetched_at": "2026-12-20T11:06:49+08:00",
+      "fetched_at": "2026-12-20T11:13:49+08:00",
       "note": "人口（戶政司月報 ODS）與環境（空品監測網月報）皆已自動串接。",
       "status": "ok",
       "update_mode": "自動"
