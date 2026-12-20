@@ -41,6 +41,13 @@ def _to_int(val: Any) -> Optional[int]:
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:
     try:
+        from pypdf import PdfReader  # type: ignore
+
+        reader = PdfReader(io.BytesIO(pdf_bytes))
+        return "\n".join((p.extract_text() or "") for p in reader.pages)
+    except Exception:
+        pass
+    try:
         import pdfplumber  # type: ignore
 
         with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
