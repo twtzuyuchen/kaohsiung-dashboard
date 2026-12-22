@@ -2457,7 +2457,7 @@
           <button type="button" class="btn" id="terms-single-csv">下載 CSV</button>
         </div>
       </div>
-      ${rankLegendHTML()}`;
+      ${evaluated.length ? rankLegendHTML() : '<div class="card"><div class="empty-box">此任期之官方統計尚未發布（新任期自 115 年 12 月 25 日起算，將於次月起隨每月 12 日、28 日排程自動累積更新）。</div></div>'}`;
 
       domains.forEach(dom => {
         const grp = evaluated.filter(x => x.m.domain === dom);
@@ -2552,7 +2552,7 @@
       const crossTerms = terms.filter(t => t.id !== "chen_all");
       const domains = ["交通", "治安", "社宅", "人口環境", "經濟農漁"];
       html += `<div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <span class="section-sub">縱向對照高雄市 2019 年以來三段任期表現（流量型指標採月均值，存量／年度指標採期初→期末值）。</span>
+        <span class="section-sub">縱向對照高雄市 107 年底以來各段任期表現（共 ${crossTerms.length} 段；流量型指標採月均值，存量／年度指標採期初→期末值）。</span>
         <button type="button" class="btn" id="terms-cross-csv">下載 CSV</button>
       </div>`;
 
